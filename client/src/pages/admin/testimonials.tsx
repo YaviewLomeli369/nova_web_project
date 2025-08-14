@@ -41,8 +41,9 @@ export default function AdminTestimonials() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: testimonials, isLoading } = useQuery<Testimonial[]>({
+  const { data: testimonials, isLoading, refetch } = useQuery<Testimonial[]>({
     queryKey: ["/api/testimonials"],
+    refetchOnMount: true,
   });
 
   const approveMutation = useMutation({

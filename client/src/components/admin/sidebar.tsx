@@ -9,7 +9,8 @@ import {
   HelpCircle, 
   ShoppingCart, 
   Calendar, 
-  Mail 
+  Mail,
+  FileText
 } from "lucide-react";
 
 interface SidebarItem {
@@ -27,6 +28,7 @@ const sidebarItems: SidebarItem[] = [
   { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido" },
   { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido" },
   { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido" },
+  { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido" },
   { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio" },
   { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio" },
   { href: "/admin/contact", label: "Contacto", icon: Mail, section: "Módulos de Negocio" },

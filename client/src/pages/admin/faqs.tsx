@@ -63,12 +63,14 @@ export default function AdminFaqs() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: faqs, isLoading: faqsLoading } = useQuery<Faq[]>({
+  const { data: faqs, isLoading: faqsLoading, refetch } = useQuery<Faq[]>({
     queryKey: ["/api/faqs"],
+    refetchOnMount: true,
   });
 
-  const { data: categories, isLoading: categoriesLoading } = useQuery<FaqCategory[]>({
+  const { data: categories, isLoading: categoriesLoading, refetch: refetchCategories } = useQuery<FaqCategory[]>({
     queryKey: ["/api/faq-categories"],
+    refetchOnMount: true,
   });
 
   const createCategoryMutation = useMutation({

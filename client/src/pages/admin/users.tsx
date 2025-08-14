@@ -63,8 +63,9 @@ export default function AdminUsers() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: users, isLoading } = useQuery<UserType[]>({
+  const { data: users, isLoading, refetch } = useQuery<UserType[]>({
     queryKey: ["/api/users"],
+    refetchOnMount: true,
   });
 
   const updateUserMutation = useMutation({

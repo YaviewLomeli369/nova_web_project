@@ -14,9 +14,20 @@ export async function apiRequest(
     body?: string;
   }
 ): Promise<any> {
+  const token = localStorage.getItem('auth_token');
+  const headers: Record<string, string> = {};
+  
+  if (options.body) {
+    headers["Content-Type"] = "application/json";
+  }
+  
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   const res = await fetch(url, {
     method: options.method,
-    headers: options.body ? { "Content-Type": "application/json" } : {},
+    headers,
     body: options.body,
     credentials: "include",
   });
@@ -31,7 +42,15 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
+    const token = localStorage.getItem('auth_token');
+    const headers: Record<string, string> = {};
+    
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
     const res = await fetch(queryKey.join("/") as string, {
+      headers,
       credentials: "include",
     });
 
