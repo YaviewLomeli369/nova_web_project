@@ -83,6 +83,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Special endpoint for creating superusers and admins
+  app.post("/api/auth/create-admin", async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      
+      // Only allow creation of superuser, admin, and staff roles
+      if (!['superuser', 'admin', 'staff'].includes(userData.role || '')) {
+        return res.status(400).json({ message: "Invalid role. Only superuser, admin, and staff are allowed." });
+      }
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(userData.username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      const user = await storage.createUser(userData);
+      res.json({ 
+        message: `${userData.role} account created successfully`,
+        user: { ...user, password: undefined } 
+      });
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
   app.post("/api/auth/logout", requireAuth, (req, res) => {
     const sessionId = req.headers.authorization?.replace('Bearer ', '');
     if (sessionId) {

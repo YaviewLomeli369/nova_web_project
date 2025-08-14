@@ -12,6 +12,8 @@ import Contact from "@/pages/contact";
 import Store from "@/pages/store";
 import Login from "@/pages/auth/login";
 import Register from "@/pages/auth/register";
+import CreateAdmin from "@/pages/auth/create-admin";
+import Setup from "@/pages/setup";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -35,6 +37,8 @@ function Router() {
       <Route path="/store" component={Store} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/create-admin" component={CreateAdmin} />
+      <Route path="/setup" component={Setup} />
       
       {/* Admin routes */}
       <Route path="/admin" component={AdminDashboard} />
