@@ -3,6 +3,8 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTheme } from "@/hooks/use-theme";
+import { ModuleRoute } from "@/components/module-route";
 
 // Public pages
 import Home from "@/pages/home";
@@ -32,14 +34,17 @@ import AdminBlog from "@/pages/admin/blog";
 import NotFound from "@/pages/not-found";
 
 function Router() {
+  // Apply theme dynamically
+  useTheme();
+  
   return (
     <Switch>
       {/* Public routes */}
       <Route path="/" component={Home} />
-      <Route path="/testimonials" component={Testimonials} />
-      <Route path="/faqs" component={Faqs} />
-      <Route path="/contact" component={Contact} />
-      <Route path="/store" component={Store} />
+      <ModuleRoute path="/testimonials" component={Testimonials} moduleKey="testimonios" />
+      <ModuleRoute path="/faqs" component={Faqs} moduleKey="faqs" />
+      <ModuleRoute path="/contact" component={Contact} moduleKey="contacto" />
+      <ModuleRoute path="/store" component={Store} moduleKey="tienda" />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/create-admin" component={CreateAdmin} />

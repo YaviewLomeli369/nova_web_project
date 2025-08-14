@@ -1,6 +1,8 @@
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import type { SiteConfig } from "@shared/schema";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,13 +16,19 @@ export function Navbar() {
   const [location] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
 
+  const { data: config } = useQuery<SiteConfig>({
+    queryKey: ["/api/config"],
+  });
+
+  const modules = config?.config?.frontpage?.modulos || {};
+
   const navItems = [
-    { href: "/", label: "Inicio" },
-    { href: "/testimonials", label: "Testimonios" },
-    { href: "/faqs", label: "FAQs" },
-    { href: "/contact", label: "Contacto" },
-    { href: "/store", label: "Tienda" },
-  ];
+    { href: "/", label: "Inicio", always: true },
+    { href: "/testimonials", label: "Testimonios", moduleKey: "testimonios" },
+    { href: "/faqs", label: "FAQs", moduleKey: "faqs" },
+    { href: "/contact", label: "Contacto", moduleKey: "contacto" },
+    { href: "/store", label: "Tienda", moduleKey: "tienda" },
+  ].filter(item => item.always || modules[item.moduleKey]?.activo);
 
   return (
     <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">

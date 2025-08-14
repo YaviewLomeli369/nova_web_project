@@ -80,7 +80,22 @@ export default function AdminAppearance() {
       
       const updatedConfig = {
         ...currentConfig,
-        appearance: appearanceData
+        appearance: {
+          colores: {
+            primario: appearanceData.primaryColor,
+            secundario: appearanceData.secondaryColor,
+            acento: appearanceData.accentColor,
+            fondo: appearanceData.backgroundColor,
+            texto: appearanceData.textColor,
+            enlace: appearanceData.linkColor,
+          },
+          tipografia: {
+            fontFamily: appearanceData.fontFamily,
+            fontSize: appearanceData.fontSize,
+            lineHeight: appearanceData.lineHeight,
+            headingFont: appearanceData.headingFont,
+          }
+        }
       };
 
       return await apiRequest("/api/config", {
