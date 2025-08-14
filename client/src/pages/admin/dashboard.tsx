@@ -38,6 +38,14 @@ export default function AdminDashboard() {
     queryKey: ["/api/users"],
   });
 
+  const { data: testimonials } = useQuery({
+    queryKey: ["/api/testimonials"],
+  });
+
+  const { data: contactMessages } = useQuery({
+    queryKey: ["/api/contact/messages"],
+  });
+
   const modules = config?.config?.frontpage?.modulos || {};
   const activeModules = Object.values(modules).filter((module: any) => module.activo).length;
   const totalModules = Object.keys(modules).length;
@@ -113,33 +121,32 @@ export default function AdminDashboard() {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatsCard
-            title="Visitantes Hoy"
-            value="1,247"
-            change="+12%"
-            changeType="positive"
+            title="Total Usuarios"
+            value={users?.length?.toString() || "0"}
             icon={Users}
             iconColor="text-primary"
-          />
-          <StatsCard
-            title="Ventas del Mes"
-            value="$8,954"
-            change="+23%"
-            changeType="positive"
-            icon={DollarSign}
-            iconColor="text-success"
+            description="usuarios registrados"
           />
           <StatsCard
             title="Módulos Activos"
             value={`${activeModules}/${totalModules}`}
             icon={Puzzle}
             iconColor="text-secondary"
+            description="módulos configurados"
           />
           <StatsCard
-            title="Mensajes Nuevos"
-            value="14"
-            change="3 sin leer"
+            title="Testimonios"
+            value={testimonials?.length?.toString() || "0"}
+            icon={Quote}
+            iconColor="text-success"
+            description="testimonios publicados"
+          />
+          <StatsCard
+            title="Mensajes de Contacto"
+            value={contactMessages?.length?.toString() || "0"}
             icon={Mail}
             iconColor="text-warning"
+            description="mensajes recibidos"
           />
         </div>
 
@@ -160,8 +167,8 @@ export default function AdminDashboard() {
               icon={ShoppingCart}
               isActive={modules.tienda?.activo || false}
               stats={{
-                "Productos": "127",
-                "Órdenes del mes": "89",
+                "Productos": "0",
+                "Órdenes": "0",
               }}
               onToggle={(active) => handleModuleToggle("tienda", active)}
               onManage={() => {}}
@@ -173,8 +180,8 @@ export default function AdminDashboard() {
               icon={Quote}
               isActive={modules.testimonios?.activo || false}
               stats={{
-                "Pendientes": "7",
-                "Publicados": "45",
+                "Total": testimonials?.length?.toString() || "0",
+                "Pendientes": testimonials?.filter(t => !t.isApproved)?.length?.toString() || "0",
               }}
               onToggle={(active) => handleModuleToggle("testimonios", active)}
               onManage={() => {}}
@@ -198,8 +205,8 @@ export default function AdminDashboard() {
               icon={HelpCircle}
               isActive={modules.faqs?.activo || false}
               stats={{
-                "Preguntas": "23",
-                "Categorías": "5",
+                "Preguntas": "0",
+                "Categorías": "0",
               }}
               onToggle={(active) => handleModuleToggle("faqs", active)}
               onManage={() => {}}
@@ -211,8 +218,8 @@ export default function AdminDashboard() {
               icon={Mail}
               isActive={modules.contacto?.activo || false}
               stats={{
-                "Nuevos mensajes": "3",
-                "Total mensajes": "127",
+                "Mensajes": contactMessages?.length?.toString() || "0",
+                "Sin leer": "0",
               }}
               onToggle={(active) => handleModuleToggle("contacto", active)}
               onManage={() => {}}

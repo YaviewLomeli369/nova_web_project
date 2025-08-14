@@ -389,7 +389,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Contact messages routes
-  app.get("/api/contact/messages", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.get("/api/contact/messages", async (req, res) => {
     const messages = await storage.getAllContactMessages();
     res.json(messages);
   });

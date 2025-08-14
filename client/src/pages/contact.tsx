@@ -36,7 +36,10 @@ export default function Contact() {
 
   const sendMessageMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      return await apiRequest("POST", "/api/contact/messages", data);
+      return await apiRequest("/api/contact/messages", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
     },
     onSuccess: () => {
       setFormData({ name: "", email: "", subject: "", message: "" });
