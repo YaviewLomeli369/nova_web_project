@@ -14,6 +14,7 @@ import Login from "@/pages/auth/login";
 import Register from "@/pages/auth/register";
 import CreateAdmin from "@/pages/auth/create-admin";
 import Setup from "@/pages/setup";
+import Profile from "@/pages/profile";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -23,6 +24,9 @@ import AdminFaqs from "@/pages/admin/faqs";
 import AdminContact from "@/pages/admin/contact";
 import AdminStore from "@/pages/admin/store";
 import AdminUsers from "@/pages/admin/users";
+import AdminSections from "@/pages/admin/sections";
+import AdminAppearance from "@/pages/admin/appearance";
+import AdminReservations from "@/pages/admin/reservations";
 
 import NotFound from "@/pages/not-found";
 
@@ -39,6 +43,7 @@ function Router() {
       <Route path="/register" component={Register} />
       <Route path="/create-admin" component={CreateAdmin} />
       <Route path="/setup" component={Setup} />
+      <Route path="/profile" component={Profile} />
       
       {/* Admin routes */}
       <Route path="/admin" component={AdminDashboard} />
@@ -48,6 +53,9 @@ function Router() {
       <Route path="/admin/contact" component={AdminContact} />
       <Route path="/admin/store" component={AdminStore} />
       <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/sections" component={AdminSections} />
+      <Route path="/admin/appearance" component={AdminAppearance} />
+      <Route path="/admin/reservations" component={AdminReservations} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

@@ -35,7 +35,10 @@ export default function Faqs() {
 
   const incrementViewsMutation = useMutation({
     mutationFn: async (faqId: string) => {
-      return await apiRequest("PUT", `/api/faqs/${faqId}/increment-views`, {});
+      return await apiRequest(`/api/faqs/${faqId}/increment-views`, {
+        method: "PUT",
+        body: JSON.stringify({}),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });
@@ -44,7 +47,10 @@ export default function Faqs() {
 
   const voteHelpfulMutation = useMutation({
     mutationFn: async (faqId: string) => {
-      return await apiRequest("PUT", `/api/faqs/${faqId}/vote-helpful`, {});
+      return await apiRequest(`/api/faqs/${faqId}/vote-helpful`, {
+        method: "PUT",
+        body: JSON.stringify({}),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });

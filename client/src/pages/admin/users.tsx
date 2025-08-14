@@ -69,9 +69,9 @@ export default function AdminUsers() {
 
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<UserType> }) => {
-      return await apiRequest("PUT", `/api/users/${id}`, {
-        ...data,
-        ...requireAuth(),
+      return await apiRequest(`/api/users/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
       });
     },
     onSuccess: () => {

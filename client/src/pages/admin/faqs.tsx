@@ -73,9 +73,9 @@ export default function AdminFaqs() {
 
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; description?: string }) => {
-      return await apiRequest("POST", "/api/faq-categories", {
-        ...data,
-        ...requireAuth(),
+      return await apiRequest("/api/faq-categories", {
+        method: "POST",
+        body: JSON.stringify(data),
       });
     },
     onSuccess: () => {
@@ -87,10 +87,9 @@ export default function AdminFaqs() {
 
   const createFaqMutation = useMutation({
     mutationFn: async (data: { question: string; answer: string; categoryId?: string }) => {
-      return await apiRequest("POST", "/api/faqs", {
-        ...data,
-        isPublished: true,
-        ...requireAuth(),
+      return await apiRequest("/api/faqs", {
+        method: "POST",
+        body: JSON.stringify({ ...data, isPublished: true }),
       });
     },
     onSuccess: () => {
@@ -102,9 +101,9 @@ export default function AdminFaqs() {
 
   const updateFaqMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Faq> }) => {
-      return await apiRequest("PUT", `/api/faqs/${id}`, {
-        ...data,
-        ...requireAuth(),
+      return await apiRequest(`/api/faqs/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
       });
     },
     onSuccess: () => {
@@ -116,7 +115,9 @@ export default function AdminFaqs() {
 
   const deleteFaqMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("DELETE", `/api/faqs/${id}`, requireAuth());
+      return await apiRequest(`/api/faqs/${id}`, {
+        method: "DELETE",
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });

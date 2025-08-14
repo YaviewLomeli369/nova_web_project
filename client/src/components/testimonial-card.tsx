@@ -1,6 +1,6 @@
+import { Star, Quote } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star } from "lucide-react";
 import type { Testimonial } from "@shared/schema";
 
 interface TestimonialCardProps {
@@ -9,52 +9,52 @@ interface TestimonialCardProps {
 }
 
 export function TestimonialCard({ testimonial, featured = false }: TestimonialCardProps) {
+  const renderStars = (rating: number) => {
+    return Array.from({ length: 5 }, (_, i) => (
+      <Star
+        key={i}
+        className={`h-4 w-4 ${
+          i < rating ? "text-yellow-400 fill-current" : "text-gray-300"
+        }`}
+      />
+    ));
+  };
+
   return (
-    <Card className={`h-full ${featured ? "border-primary shadow-lg" : ""}`}>
+    <Card className={`h-full ${featured ? "ring-2 ring-primary shadow-lg" : ""}`}>
       <CardContent className="p-6">
         {featured && (
-          <Badge className="mb-3 bg-primary text-white">
+          <Badge className="mb-4" variant="default">
             Destacado
           </Badge>
         )}
         
-        {/* Rating Stars */}
-        <div className="flex items-center mb-4">
-          {Array.from({ length: testimonial.rating || 5 }).map((_, i) => (
-            <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-          ))}
-          {Array.from({ length: 5 - (testimonial.rating || 5) }).map((_, i) => (
-            <Star key={i + (testimonial.rating || 5)} className="h-4 w-4 text-gray-300" />
-          ))}
+        <div className="flex items-start mb-4">
+          <Quote className="h-6 w-6 text-primary flex-shrink-0 mr-3 mt-1" />
+          <p className="text-gray-700 italic leading-relaxed">
+            {testimonial.content}
+          </p>
         </div>
-
-        {/* Testimonial Content */}
-        <blockquote className="text-gray-700 mb-4 italic">
-          "{testimonial.content}"
-        </blockquote>
-
-        {/* Author Information */}
-        <div className="border-t pt-4">
-          <div className="flex items-center">
-            <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold mr-3">
-              {testimonial.name.substring(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <h4 className="font-semibold text-gray-900">{testimonial.name}</h4>
-              {testimonial.email && (
-                <p className="text-sm text-gray-500">{testimonial.email}</p>
-              )}
+        
+        <div className="flex items-center justify-between mt-4 pt-4 border-t">
+          <div>
+            <h4 className="font-semibold text-gray-900">{testimonial.name}</h4>
+            <div className="flex items-center mt-1">
+              {renderStars(testimonial.rating)}
+              <span className="ml-2 text-sm text-gray-600">
+                {testimonial.rating}/5
+              </span>
             </div>
           </div>
-        </div>
-
-        {/* Date */}
-        <div className="mt-3 text-xs text-gray-400">
-          {new Date(testimonial.createdAt).toLocaleDateString('es-ES', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-          })}
+          
+          {testimonial.position && (
+            <div className="text-right">
+              <p className="text-sm text-gray-600">{testimonial.position}</p>
+              {testimonial.company && (
+                <p className="text-xs text-gray-500">{testimonial.company}</p>
+              )}
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

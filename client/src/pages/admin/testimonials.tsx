@@ -47,9 +47,9 @@ export default function AdminTestimonials() {
 
   const approveMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("PUT", `/api/testimonials/${id}`, {
-        isApproved: true,
-        ...requireAuth(),
+      return await apiRequest(`/api/testimonials/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ isApproved: true }),
       });
     },
     onSuccess: () => {
@@ -63,9 +63,9 @@ export default function AdminTestimonials() {
 
   const toggleFeaturedMutation = useMutation({
     mutationFn: async ({ id, isFeatured }: { id: string; isFeatured: boolean }) => {
-      return await apiRequest("PUT", `/api/testimonials/${id}`, {
-        isFeatured,
-        ...requireAuth(),
+      return await apiRequest(`/api/testimonials/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ isFeatured }),
       });
     },
     onSuccess: () => {
@@ -79,8 +79,8 @@ export default function AdminTestimonials() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("DELETE", `/api/testimonials/${id}`, {
-        ...requireAuth(),
+      return await apiRequest(`/api/testimonials/${id}`, {
+        method: "DELETE",
       });
     },
     onSuccess: () => {

@@ -488,6 +488,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ message: "Section deleted successfully" });
   });
 
+  // Reservations routes
+  app.get("/api/reservations", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const reservations = await storage.getAllReservations();
+    res.json(reservations);
+  });
+
+  app.post("/api/reservations", async (req, res) => {
+    try {
+      const reservationData = insertReservationSchema.parse(req.body);
+      const reservation = await storage.createReservation(reservationData);
+      res.json(reservation);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/reservations/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedReservation = await storage.updateReservation(id, req.body);
+      if (!updatedReservation) {
+        return res.status(404).json({ message: "Reservation not found" });
+      }
+      res.json(updatedReservation);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.delete("/api/reservations/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    const { id } = req.params;
+    const deleted = await storage.deleteReservation(id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Reservation not found" });
+    }
+    res.json({ message: "Reservation deleted successfully" });
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

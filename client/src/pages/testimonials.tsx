@@ -38,7 +38,10 @@ export default function Testimonials() {
 
   const createTestimonialMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      return await apiRequest("POST", "/api/testimonials", data);
+      return await apiRequest("/api/testimonials", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/testimonials"] });
