@@ -35,8 +35,11 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { username: string; password: string }) => {
-      const response = await apiRequest("POST", "/api/auth/login", credentials);
-      return await response.json();
+      const response = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify(credentials),
+      });
+      return response;
     },
     onSuccess: (data) => {
       setAuthToken(data.token);
@@ -46,8 +49,11 @@ export function useAuth() {
 
   const registerMutation = useMutation({
     mutationFn: async (userData: { username: string; email: string; password: string; role?: string }) => {
-      const response = await apiRequest("POST", "/api/auth/register", userData);
-      return await response.json();
+      const response = await apiRequest("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify(userData),
+      });
+      return response;
     },
   });
 
@@ -55,7 +61,12 @@ export function useAuth() {
     mutationFn: async () => {
       const token = getAuthToken();
       if (token) {
-        await apiRequest("POST", "/api/auth/logout", {});
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
       }
     },
     onSuccess: () => {
