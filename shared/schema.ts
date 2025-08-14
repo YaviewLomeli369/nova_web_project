@@ -136,6 +136,8 @@ export const sections = pgTable("sections", {
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+}).extend({
+  securityCode: z.string().optional()
 });
 
 export const insertSiteConfigSchema = createInsertSchema(siteConfig).omit({

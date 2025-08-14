@@ -16,12 +16,14 @@ import { Shield, UserPlus, Crown, Settings } from "lucide-react";
 
 const createAdminSchema = insertUserSchema.extend({
   role: z.enum(['superuser', 'admin', 'staff']),
+  securityCode: z.string().min(1, "Código de seguridad requerido"),
 });
 
 type CreateAdminForm = z.infer<typeof createAdminSchema>;
 
 export default function CreateAdmin() {
   const [isSuccess, setIsSuccess] = useState(false);
+  const [codeRequested, setCodeRequested] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<CreateAdminForm>({
@@ -31,6 +33,7 @@ export default function CreateAdmin() {
       email: "",
       password: "",
       role: "admin",
+      securityCode: "",
       isActive: true,
     },
   });
@@ -54,6 +57,28 @@ export default function CreateAdmin() {
         variant: "destructive",
         title: "Error",
         description: error.message || "Error al crear la cuenta",
+      });
+    },
+  });
+
+  const requestCodeMutation = useMutation({
+    mutationFn: () =>
+      apiRequest("/api/auth/request-admin-code", {
+        method: "POST",
+        body: JSON.stringify({ email: "yaview.lomeli@gmail.com" }),
+      }),
+    onSuccess: () => {
+      setCodeRequested(true);
+      toast({
+        title: "Código generado",
+        description: "Revisa la consola del servidor para ver tu código de seguridad",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Error al generar código",
       });
     },
   });
@@ -108,6 +133,39 @@ export default function CreateAdmin() {
                 <Shield className="h-4 w-4 text-green-600" />
                 <AlertDescription className="text-green-800">
                   Cuenta administrativa creada exitosamente. Ya puedes usar las credenciales para iniciar sesión.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {!codeRequested && (
+              <Alert className="mb-6 border-blue-200 bg-blue-50">
+                <Shield className="h-4 w-4 text-blue-600" />
+                <AlertDescription className="text-blue-800">
+                  <div className="space-y-3">
+                    <p><strong>Paso 1:</strong> Solicita un código de seguridad</p>
+                    <p className="text-sm">Se generará un código único que aparecerá en la consola del servidor.</p>
+                    <Button 
+                      onClick={() => requestCodeMutation.mutate()}
+                      disabled={requestCodeMutation.isPending}
+                      size="sm"
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      {requestCodeMutation.isPending ? "Generando..." : "Generar Código de Seguridad"}
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {codeRequested && (
+              <Alert className="mb-6 border-yellow-200 bg-yellow-50">
+                <Shield className="h-4 w-4 text-yellow-600" />
+                <AlertDescription className="text-yellow-800">
+                  <div className="space-y-2">
+                    <p><strong>Paso 2:</strong> Revisa la consola del servidor</p>
+                    <p className="text-sm">El código de seguridad se ha generado y aparece en los logs del servidor. Cópialo e ingrésalo abajo.</p>
+                    <p className="text-xs text-yellow-700">El código expira en 10 minutos por seguridad.</p>
+                  </div>
                 </AlertDescription>
               </Alert>
             )}
@@ -200,10 +258,34 @@ export default function CreateAdmin() {
                   )}
                 />
 
+                <FormField
+                  control={form.control}
+                  name="securityCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Código de Seguridad</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Código de la consola del servidor" 
+                          {...field} 
+                          disabled={!codeRequested}
+                          className="font-mono"
+                        />
+                      </FormControl>
+                      {!codeRequested && (
+                        <p className="text-sm text-gray-500">
+                          Primero solicita un código de seguridad arriba
+                        </p>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <Button 
                   type="submit" 
                   className="w-full" 
-                  disabled={createAdminMutation.isPending}
+                  disabled={createAdminMutation.isPending || !codeRequested}
                 >
                   {createAdminMutation.isPending ? (
                     "Creando cuenta..."

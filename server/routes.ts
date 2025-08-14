@@ -19,8 +19,15 @@ import {
 // Simple session management for demo
 const sessions = new Map<string, string>(); // sessionId -> userId
 
+// Security codes for admin creation (stored in memory)
+const adminCreationCodes = new Map<string, { email: string; expiresAt: number; used: boolean }>();
+
 function generateSessionId(): string {
   return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
+function generateSecurityCode(): string {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
 function requireAuth(req: any, res: any, next: any) {
@@ -83,11 +90,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Special endpoint for creating superusers and admins
+  // Generate security code for admin creation
+  app.post("/api/auth/request-admin-code", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      // Only allow specific email
+      if (email !== "yaview.lomeli@gmail.com") {
+        return res.status(403).json({ message: "Email no autorizado para crear cuentas administrativas" });
+      }
+
+      const code = generateSecurityCode();
+      const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+      adminCreationCodes.set(code, {
+        email,
+        expiresAt,
+        used: false
+      });
+
+      // Log the code to server console for security
+      console.log(`\n🔐 CÓDIGO DE SEGURIDAD PARA CREAR ADMIN 🔐`);
+      console.log(`Email: ${email}`);
+      console.log(`Código: ${code}`);
+      console.log(`Expira en 10 minutos`);
+      console.log(`===============================\n`);
+
+      res.json({ 
+        message: "Código de seguridad generado. Revisa la consola del servidor.",
+        codeGenerated: true
+      });
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Error al generar código" });
+    }
+  });
+
+  // Special endpoint for creating superusers and admins with security code
   app.post("/api/auth/create-admin", async (req, res) => {
     try {
       const userData = insertUserSchema.parse(req.body);
+      const { securityCode } = req.body;
       
+      // Verify security code
+      if (!securityCode) {
+        return res.status(400).json({ message: "Código de seguridad requerido" });
+      }
+
+      const codeData = adminCreationCodes.get(securityCode);
+      if (!codeData || codeData.used || Date.now() > codeData.expiresAt) {
+        return res.status(400).json({ message: "Código de seguridad inválido o expirado" });
+      }
+
       // Only allow creation of superuser, admin, and staff roles
       if (!['superuser', 'admin', 'staff'].includes(userData.role || '')) {
         return res.status(400).json({ message: "Invalid role. Only superuser, admin, and staff are allowed." });
@@ -99,7 +152,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Username already exists" });
       }
 
+      // Mark code as used
+      codeData.used = true;
+
       const user = await storage.createUser(userData);
+      
+      console.log(`✅ Nueva cuenta administrativa creada:`);
+      console.log(`Rol: ${user.role}`);
+      console.log(`Usuario: ${user.username}`);
+      console.log(`Email: ${user.email}\n`);
+
       res.json({ 
         message: `${userData.role} account created successfully`,
         user: { ...user, password: undefined } 
