@@ -1,0 +1,297 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FaqItem } from "@/components/faq-item";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Search, HelpCircle, Filter } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import type { Faq, FaqCategory } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Faqs() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: faqs, isLoading: faqsLoading } = useQuery<Faq[]>({
+    queryKey: ["/api/faqs"],
+  });
+
+  const { data: categories, isLoading: categoriesLoading } = useQuery<FaqCategory[]>({
+    queryKey: ["/api/faq-categories"],
+  });
+
+  const incrementViewsMutation = useMutation({
+    mutationFn: async (faqId: string) => {
+      return await apiRequest("PUT", `/api/faqs/${faqId}/increment-views`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });
+    },
+  });
+
+  const voteHelpfulMutation = useMutation({
+    mutationFn: async (faqId: string) => {
+      return await apiRequest("PUT", `/api/faqs/${faqId}/vote-helpful`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });
+      toast({
+        title: "¡Gracias por tu voto!",
+        description: "Tu voto ha sido registrado correctamente.",
+      });
+    },
+  });
+
+  // Filter only published FAQs
+  const publishedFaqs = faqs?.filter(faq => faq.isPublished) || [];
+
+  const filteredFaqs = publishedFaqs.filter(faq => {
+    const matchesSearch = faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         faq.answer.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesCategory = selectedCategory === "all" || faq.categoryId === selectedCategory;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  // Group FAQs by category for better organization
+  const faqsByCategory = categories?.map(category => ({
+    category,
+    faqs: filteredFaqs.filter(faq => faq.categoryId === category.id)
+  })).filter(group => group.faqs.length > 0) || [];
+
+  const uncategorizedFaqs = filteredFaqs.filter(faq => !faq.categoryId);
+
+  const handleFaqClick = (faqId: string) => {
+    incrementViewsMutation.mutate(faqId);
+  };
+
+  const handleVoteHelpful = (faqId: string) => {
+    voteHelpfulMutation.mutate(faqId);
+  };
+
+  const isLoading = faqsLoading || categoriesLoading;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      
+      <div className="container mx-auto px-4 py-16">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            Preguntas Frecuentes
+          </h1>
+          <p className="text-xl text-gray-600 mb-8">
+            Encuentra respuestas rápidas a las preguntas más comunes
+          </p>
+        </div>
+
+        {/* Search and Filters */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="h-5 w-5" />
+              Buscar y Filtrar
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input
+                    placeholder="Buscar en las preguntas y respuestas..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+              <div className="sm:w-64">
+                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Filtrar por categoría" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas las categorías</SelectItem>
+                    {categories?.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Categories Overview */}
+        {categories && categories.length > 0 && selectedCategory === "all" && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Categorías Disponibles</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {categories.map((category) => {
+                  const categoryFaqCount = publishedFaqs.filter(faq => faq.categoryId === category.id).length;
+                  return (
+                    <div
+                      key={category.id}
+                      className="p-4 border rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                      onClick={() => setSelectedCategory(category.id)}
+                    >
+                      <h3 className="font-semibold text-gray-900 mb-2">{category.name}</h3>
+                      {category.description && (
+                        <p className="text-sm text-gray-600 mb-2">{category.description}</p>
+                      )}
+                      <Badge variant="outline">
+                        {categoryFaqCount} {categoryFaqCount === 1 ? 'pregunta' : 'preguntas'}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-16">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {/* Display FAQs by category */}
+            {selectedCategory === "all" ? (
+              <>
+                {faqsByCategory.map(({ category, faqs }) => (
+                  <section key={category.id}>
+                    <div className="mb-6">
+                      <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                        {category.name}
+                      </h2>
+                      {category.description && (
+                        <p className="text-gray-600">{category.description}</p>
+                      )}
+                    </div>
+                    <div className="space-y-4">
+                      {faqs.map((faq) => (
+                        <FaqItem
+                          key={faq.id}
+                          faq={faq}
+                          onOpen={() => handleFaqClick(faq.id)}
+                          onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+
+                {/* Uncategorized FAQs */}
+                {uncategorizedFaqs.length > 0 && (
+                  <section>
+                    <div className="mb-6">
+                      <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                        Preguntas Generales
+                      </h2>
+                    </div>
+                    <div className="space-y-4">
+                      {uncategorizedFaqs.map((faq) => (
+                        <FaqItem
+                          key={faq.id}
+                          faq={faq}
+                          onOpen={() => handleFaqClick(faq.id)}
+                          onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </>
+            ) : (
+              // Display filtered FAQs
+              <section>
+                {selectedCategory !== "all" && (
+                  <div className="mb-6 flex items-center justify-between">
+                    <div>
+                      <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                        {categories?.find(c => c.id === selectedCategory)?.name}
+                      </h2>
+                      {categories?.find(c => c.id === selectedCategory)?.description && (
+                        <p className="text-gray-600">
+                          {categories.find(c => c.id === selectedCategory)?.description}
+                        </p>
+                      )}
+                    </div>
+                    <Button variant="outline" onClick={() => setSelectedCategory("all")}>
+                      Ver Todas las Categorías
+                    </Button>
+                  </div>
+                )}
+                <div className="space-y-4">
+                  {filteredFaqs.map((faq) => (
+                    <FaqItem
+                      key={faq.id}
+                      faq={faq}
+                      onOpen={() => handleFaqClick(faq.id)}
+                      onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Empty State */}
+            {filteredFaqs.length === 0 && (
+              <Card className="text-center py-16">
+                <CardContent>
+                  <HelpCircle className="h-16 w-16 mx-auto text-gray-300 mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    {searchTerm || selectedCategory !== "all" 
+                      ? "No se encontraron preguntas"
+                      : "Aún no hay preguntas frecuentes"
+                    }
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    {searchTerm || selectedCategory !== "all"
+                      ? "Intenta ajustar tus filtros de búsqueda"
+                      : "Las preguntas frecuentes aparecerán aquí una vez que estén disponibles"
+                    }
+                  </p>
+                  {(searchTerm || selectedCategory !== "all") && (
+                    <Button 
+                      onClick={() => {
+                        setSearchTerm("");
+                        setSelectedCategory("all");
+                      }}
+                    >
+                      Limpiar Filtros
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Footer />
+    </div>
+  );
+}

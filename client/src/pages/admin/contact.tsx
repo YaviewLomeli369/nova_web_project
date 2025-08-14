@@ -1,0 +1,533 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AdminLayout } from "@/components/layout/admin-layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { 
+  Mail, 
+  Search, 
+  MoreVertical,
+  Archive,
+  Trash2,
+  Reply,
+  MailOpen,
+  Phone,
+  MapPin,
+  Clock,
+  Facebook,
+  Instagram,
+  Save
+} from "lucide-react";
+import { requireAuth } from "@/lib/auth";
+import { apiRequest } from "@/lib/queryClient";
+import type { ContactMessage, ContactInfo } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+
+export default function AdminContact() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unread" | "read" | "archived">("all");
+  const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
+  const [replyContent, setReplyContent] = useState("");
+  const [contactFormData, setContactFormData] = useState({
+    phone: "",
+    email: "",
+    address: "",
+    hours: "",
+    facebook: "",
+    instagram: "",
+  });
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: messages, isLoading: messagesLoading } = useQuery<ContactMessage[]>({
+    queryKey: ["/api/contact/messages"],
+  });
+
+  const { data: contactInfo, isLoading: contactInfoLoading } = useQuery<ContactInfo>({
+    queryKey: ["/api/contact/info"],
+    onSuccess: (data) => {
+      if (data) {
+        setContactFormData({
+          phone: data.phone || "",
+          email: data.email || "",
+          address: data.address || "",
+          hours: data.hours || "",
+          facebook: data.socialLinks?.facebook || "",
+          instagram: data.socialLinks?.instagram || "",
+        });
+      }
+    },
+  });
+
+  const updateMessageMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<ContactMessage> }) => {
+      return await apiRequest("PUT", `/api/contact/messages/${id}`, {
+        ...data,
+        ...requireAuth(),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+    },
+  });
+
+  const deleteMessageMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/contact/messages/${id}`, requireAuth());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+      toast({ title: "Mensaje eliminado correctamente" });
+    },
+  });
+
+  const updateContactInfoMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("PUT", "/api/contact/info", {
+        phone: data.phone,
+        email: data.email,
+        address: data.address,
+        hours: data.hours,
+        socialLinks: {
+          facebook: data.facebook,
+          instagram: data.instagram,
+        },
+        ...requireAuth(),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/info"] });
+      toast({ title: "Información de contacto actualizada" });
+    },
+  });
+
+  const markAsRead = (message: ContactMessage) => {
+    updateMessageMutation.mutate({
+      id: message.id,
+      data: { isRead: true }
+    });
+  };
+
+  const markAsArchived = (message: ContactMessage) => {
+    updateMessageMutation.mutate({
+      id: message.id,
+      data: { isArchived: true }
+    });
+  };
+
+  const filteredMessages = messages?.filter(message => {
+    const matchesSearch = message.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         message.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (message.subject && message.subject.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         message.message.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || 
+                         (statusFilter === "unread" && !message.isRead) ||
+                         (statusFilter === "read" && message.isRead && !message.isArchived) ||
+                         (statusFilter === "archived" && message.isArchived);
+
+    return matchesSearch && matchesStatus;
+  }) || [];
+
+  const stats = {
+    total: messages?.length || 0,
+    unread: messages?.filter(m => !m.isRead).length || 0,
+    read: messages?.filter(m => m.isRead && !m.isArchived).length || 0,
+    archived: messages?.filter(m => m.isArchived).length || 0,
+  };
+
+  const handleContactFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateContactInfoMutation.mutate(contactFormData);
+  };
+
+  const MessageReplyDialog = () => (
+    <Dialog open={!!selectedMessage} onOpenChange={() => setSelectedMessage(null)}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Responder Mensaje</DialogTitle>
+          <DialogDescription>
+            Responder a {selectedMessage?.name} ({selectedMessage?.email})
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="bg-gray-50 p-4 rounded-lg">
+            <h4 className="font-medium mb-2">Mensaje Original:</h4>
+            <p className="text-sm text-gray-600">{selectedMessage?.message}</p>
+          </div>
+          <div>
+            <Label htmlFor="reply">Tu respuesta</Label>
+            <Textarea
+              id="reply"
+              value={replyContent}
+              onChange={(e) => setReplyContent(e.target.value)}
+              rows={5}
+              placeholder="Escribe tu respuesta aquí..."
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setSelectedMessage(null)}>
+            Cancelar
+          </Button>
+          <Button onClick={() => {
+            // Here you would implement the email sending logic
+            toast({ title: "Respuesta enviada correctamente" });
+            setSelectedMessage(null);
+            setReplyContent("");
+          }}>
+            Enviar Respuesta
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  if (messagesLoading || contactInfoLoading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Gestión de Contacto</h1>
+            <p className="text-gray-600 mt-1">Administra los mensajes y la información de contacto</p>
+          </div>
+        </div>
+
+        <Tabs defaultValue="messages" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="messages">Mensajes</TabsTrigger>
+            <TabsTrigger value="info">Información de Contacto</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="messages" className="space-y-6">
+            {/* Stats Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-2xl font-bold text-gray-900">{stats.total}</div>
+                  <div className="text-sm text-gray-600">Total Mensajes</div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-2xl font-bold text-warning">{stats.unread}</div>
+                  <div className="text-sm text-gray-600">Sin Leer</div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-2xl font-bold text-success">{stats.read}</div>
+                  <div className="text-sm text-gray-600">Leídos</div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-2xl font-bold text-gray-500">{stats.archived}</div>
+                  <div className="text-sm text-gray-600">Archivados</div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Filters */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Filtros</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Input
+                        placeholder="Buscar mensajes..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-9"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant={statusFilter === "all" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setStatusFilter("all")}
+                    >
+                      Todos
+                    </Button>
+                    <Button
+                      variant={statusFilter === "unread" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setStatusFilter("unread")}
+                    >
+                      Sin Leer
+                    </Button>
+                    <Button
+                      variant={statusFilter === "read" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setStatusFilter("read")}
+                    >
+                      Leídos
+                    </Button>
+                    <Button
+                      variant={statusFilter === "archived" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setStatusFilter("archived")}
+                    >
+                      Archivados
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Messages Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Bandeja de Mensajes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Remitente</TableHead>
+                      <TableHead>Asunto</TableHead>
+                      <TableHead>Mensaje</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Fecha</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredMessages.map((message) => (
+                      <TableRow key={message.id} className={!message.isRead ? "bg-blue-50" : ""}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{message.name}</div>
+                            <div className="text-sm text-gray-500">{message.email}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="max-w-xs truncate">
+                            {message.subject || "Sin asunto"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="max-w-md truncate">{message.message}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            {message.isArchived && (
+                              <Badge variant="outline">Archivado</Badge>
+                            )}
+                            {!message.isRead ? (
+                              <Badge variant="default">Nuevo</Badge>
+                            ) : (
+                              <Badge variant="secondary">Leído</Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {new Date(message.createdAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {!message.isRead && (
+                                <DropdownMenuItem onClick={() => markAsRead(message)}>
+                                  <MailOpen className="mr-2 h-4 w-4" />
+                                  Marcar como leído
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem onClick={() => {
+                                setSelectedMessage(message);
+                                if (!message.isRead) markAsRead(message);
+                              }}>
+                                <Reply className="mr-2 h-4 w-4" />
+                                Responder
+                              </DropdownMenuItem>
+                              {!message.isArchived && (
+                                <DropdownMenuItem onClick={() => markAsArchived(message)}>
+                                  <Archive className="mr-2 h-4 w-4" />
+                                  Archivar
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem
+                                onClick={() => deleteMessageMutation.mutate(message.id)}
+                                className="text-destructive"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Eliminar
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+
+                {filteredMessages.length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    {searchTerm || statusFilter !== "all"
+                      ? "No se encontraron mensajes con los filtros aplicados"
+                      : "No hay mensajes registrados"
+                    }
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="info" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Información de Contacto Pública</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleContactFormSubmit} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="phone">Teléfono</Label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="phone"
+                          type="tel"
+                          value={contactFormData.phone}
+                          onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                          className="pl-9"
+                          placeholder="+1 234 567 8900"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="email">Email</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="email"
+                          type="email"
+                          value={contactFormData.email}
+                          onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                          className="pl-9"
+                          placeholder="contacto@empresa.com"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <Label htmlFor="address">Dirección</Label>
+                      <div className="relative">
+                        <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="address"
+                          value={contactFormData.address}
+                          onChange={(e) => setContactFormData(prev => ({ ...prev, address: e.target.value }))}
+                          className="pl-9"
+                          placeholder="123 Main St, Ciudad, País"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <Label htmlFor="hours">Horarios de Atención</Label>
+                      <div className="relative">
+                        <Clock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="hours"
+                          value={contactFormData.hours}
+                          onChange={(e) => setContactFormData(prev => ({ ...prev, hours: e.target.value }))}
+                          className="pl-9"
+                          placeholder="Lunes a Viernes: 9:00 AM - 6:00 PM"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="facebook">Facebook</Label>
+                      <div className="relative">
+                        <Facebook className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="facebook"
+                          value={contactFormData.facebook}
+                          onChange={(e) => setContactFormData(prev => ({ ...prev, facebook: e.target.value }))}
+                          className="pl-9"
+                          placeholder="https://facebook.com/empresa"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="instagram">Instagram</Label>
+                      <div className="relative">
+                        <Instagram className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="instagram"
+                          value={contactFormData.instagram}
+                          onChange={(e) => setContactFormData(prev => ({ ...prev, instagram: e.target.value }))}
+                          className="pl-9"
+                          placeholder="https://instagram.com/empresa"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button type="submit" disabled={updateContactInfoMutation.isPending}>
+                    <Save className="mr-2 h-4 w-4" />
+                    {updateContactInfoMutation.isPending ? "Guardando..." : "Guardar Información"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        <MessageReplyDialog />
+      </div>
+    </AdminLayout>
+  );
+}

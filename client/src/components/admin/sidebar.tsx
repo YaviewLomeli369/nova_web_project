@@ -1,0 +1,108 @@
+import { Link, useLocation } from "wouter";
+import { 
+  BarChart3, 
+  Puzzle, 
+  Palette, 
+  Users, 
+  Layout, 
+  Quote, 
+  HelpCircle, 
+  ShoppingCart, 
+  Calendar, 
+  Mail 
+} from "lucide-react";
+
+interface SidebarItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  section?: string;
+}
+
+const sidebarItems: SidebarItem[] = [
+  { href: "/admin", label: "Dashboard", icon: BarChart3 },
+  { href: "/admin/modules", label: "Módulos", icon: Puzzle, section: "Configuración" },
+  { href: "/admin/appearance", label: "Apariencia", icon: Palette, section: "Configuración" },
+  { href: "/admin/users", label: "Usuarios", icon: Users, section: "Configuración" },
+  { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido" },
+  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido" },
+  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido" },
+  { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio" },
+  { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio" },
+  { href: "/admin/contact", label: "Contacto", icon: Mail, section: "Módulos de Negocio" },
+];
+
+export function AdminSidebar() {
+  const [location] = useLocation();
+
+  const groupedItems = sidebarItems.reduce((acc, item) => {
+    const section = item.section || "main";
+    if (!acc[section]) acc[section] = [];
+    acc[section].push(item);
+    return acc;
+  }, {} as Record<string, SidebarItem[]>);
+
+  return (
+    <aside className="w-64 bg-white shadow-sm border-r border-gray-200 fixed left-0 top-16 bottom-0 overflow-y-auto">
+      <nav className="p-4 space-y-2">
+        {/* Main items (no section) */}
+        {groupedItems.main?.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors ${
+                location === item.href
+                  ? "bg-primary/10 text-primary font-medium"
+                  : "text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        {/* Grouped sections */}
+        {Object.entries(groupedItems).map(([section, items]) => {
+          if (section === "main") return null;
+          
+          return (
+            <div key={section} className="pt-4">
+              <h3 className="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                {section}
+              </h3>
+              {items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors ${
+                      location === item.href
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span>{item.label}</span>
+                    {item.label === "Tienda" && (
+                      <span className="ml-auto w-2 h-2 bg-success rounded-full"></span>
+                    )}
+                    {item.label === "Reservas" && (
+                      <span className="ml-auto w-2 h-2 bg-gray-300 rounded-full"></span>
+                    )}
+                    {item.label === "Contacto" && (
+                      <span className="ml-auto w-2 h-2 bg-success rounded-full"></span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
