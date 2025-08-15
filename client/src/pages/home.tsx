@@ -4,19 +4,20 @@ import { Footer } from "@/components/layout/footer";
 import { SEOHead } from "@/components/seo-head";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageLoader } from "@/components/ui/loader";
 import type { SiteConfig, Section, Testimonial } from "@shared/schema";
 import { Link } from "wouter";
 
 export default function Home() {
-  const { data: config } = useQuery<SiteConfig>({
+  const { data: config, isLoading: configLoading } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
   });
 
-  const { data: sections } = useQuery<Section[]>({
+  const { data: sections, isLoading: sectionsLoading } = useQuery<Section[]>({
     queryKey: ["/api/sections"],
   });
 
-  const { data: testimonials } = useQuery<Testimonial[]>({
+  const { data: testimonials, isLoading: testimonialsLoading } = useQuery<Testimonial[]>({
     queryKey: ["/api/testimonials"],
   });
 
@@ -25,6 +26,11 @@ export default function Home() {
   const configData = config?.config as any;
   const appearance = configData?.appearance || {};
   const frontpage = configData?.frontpage || {};
+
+  // Show loader while essential data is loading
+  if (configLoading || sectionsLoading || testimonialsLoading) {
+    return <PageLoader message="Cargando contenido del sitio..." />;
+  }
 
   return (
     <div className="min-h-screen bg-background" style={{ 

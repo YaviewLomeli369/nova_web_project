@@ -255,69 +255,74 @@ export default function AdminContact() {
     updateContactInfoMutation.mutate(contactFormData);
   };
 
-  const MessageReplyDialog = () => (
-    <Dialog open={!!selectedMessage} onOpenChange={() => setSelectedMessage(null)}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Responder Mensaje</DialogTitle>
-          <DialogDescription>
-            Responder a {selectedMessage?.name} ({selectedMessage?.email})
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="font-medium mb-2">Mensaje Original:</h4>
-            <p className="text-sm text-gray-600">{selectedMessage?.message}</p>
-            {selectedMessage?.subject && (
-              <div className="mt-2">
-                <span className="font-medium text-sm">Asunto: </span>
-                <span className="text-sm">{selectedMessage.subject}</span>
-              </div>
-            )}
-            {selectedMessage?.reply && (
-              <div className="mt-3 p-3 bg-green-50 rounded border-l-4 border-green-400">
-                <h5 className="font-medium text-green-800">Respuesta enviada anteriormente:</h5>
-                <p className="text-sm text-green-700 mt-1">{selectedMessage.reply}</p>
-                {selectedMessage.repliedAt && (
-                  <p className="text-xs text-green-600 mt-1">
-                    Enviado el {new Date(selectedMessage.repliedAt).toLocaleString()}
-                  </p>
-                )}
-              </div>
-            )}
+  // Memoized reply dialog to prevent re-renders causing flicker
+  const MessageReplyDialog = React.useMemo(() => {
+    if (!selectedMessage) return null;
+    
+    return (
+      <Dialog open={true} onOpenChange={() => setSelectedMessage(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Responder Mensaje</DialogTitle>
+            <DialogDescription>
+              Responder a {selectedMessage.name} ({selectedMessage.email})
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h4 className="font-medium mb-2">Mensaje Original:</h4>
+              <p className="text-sm text-gray-600">{selectedMessage.message}</p>
+              {selectedMessage.subject && (
+                <div className="mt-2">
+                  <span className="font-medium text-sm">Asunto: </span>
+                  <span className="text-sm">{selectedMessage.subject}</span>
+                </div>
+              )}
+              {selectedMessage.reply && (
+                <div className="mt-3 p-3 bg-green-50 rounded border-l-4 border-green-400">
+                  <h5 className="font-medium text-green-800">Respuesta enviada anteriormente:</h5>
+                  <p className="text-sm text-green-700 mt-1">{selectedMessage.reply}</p>
+                  {selectedMessage.repliedAt && (
+                    <p className="text-xs text-green-600 mt-1">
+                      Enviado el {new Date(selectedMessage.repliedAt).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="reply">Tu respuesta</Label>
+              <Textarea
+                id="reply"
+                value={replyContent}
+                onChange={(e) => setReplyContent(e.target.value)}
+                rows={5}
+                placeholder="Escribe tu respuesta aquí..."
+              />
+            </div>
           </div>
-          <div>
-            <Label htmlFor="reply">Tu respuesta</Label>
-            <Textarea
-              id="reply"
-              value={replyContent}
-              onChange={(e) => setReplyContent(e.target.value)}
-              rows={5}
-              placeholder="Escribe tu respuesta aquí..."
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setSelectedMessage(null)}>
-            Cancelar
-          </Button>
-          <Button 
-            onClick={() => {
-              if (selectedMessage && replyContent.trim()) {
-                replyToMessageMutation.mutate({ 
-                  id: selectedMessage.id, 
-                  reply: replyContent.trim() 
-                });
-              }
-            }}
-            disabled={!replyContent.trim() || replyToMessageMutation.isPending}
-          >
-            {replyToMessageMutation.isPending ? "Enviando..." : "Enviar Respuesta"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelectedMessage(null)}>
+              Cancelar
+            </Button>
+            <Button 
+              onClick={() => {
+                if (selectedMessage && replyContent.trim()) {
+                  replyToMessageMutation.mutate({ 
+                    id: selectedMessage.id, 
+                    reply: replyContent.trim() 
+                  });
+                }
+              }}
+              disabled={!replyContent.trim() || replyToMessageMutation.isPending}
+            >
+              {replyToMessageMutation.isPending ? "Enviando..." : "Enviar Respuesta"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }, [selectedMessage, replyContent, replyToMessageMutation.isPending]);
 
   if (messagesLoading || contactInfoLoading) {
     return (
@@ -660,7 +665,7 @@ export default function AdminContact() {
           </TabsContent>
         </Tabs>
 
-        <MessageReplyDialog />
+        {MessageReplyDialog}
       </div>
     </AdminLayout>
   );
