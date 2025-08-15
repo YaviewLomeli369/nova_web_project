@@ -82,15 +82,19 @@ export default function AdminContact() {
         email: contactInfo.email || "",
         address: contactInfo.address || "",
         hours: contactInfo.hours || "",
-        facebook: contactInfo.socialLinks?.facebook || "",
-        instagram: contactInfo.socialLinks?.instagram || "",
+        facebook: (contactInfo.socialLinks as any)?.facebook || "",
+        instagram: (contactInfo.socialLinks as any)?.instagram || "",
       });
     }
   }, [contactInfo]);
 
   const updateMessageMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<ContactMessage> }) => {
-      return await apiRequest("PUT", `/api/contact/messages/${id}`, data);
+      return await apiRequest(`/api/contact/messages/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" }
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
@@ -99,7 +103,9 @@ export default function AdminContact() {
 
   const deleteMessageMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("DELETE", `/api/contact/messages/${id}`);
+      return await apiRequest(`/api/contact/messages/${id}`, {
+        method: "DELETE"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
@@ -109,15 +115,19 @@ export default function AdminContact() {
 
   const updateContactInfoMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest("PUT", "/api/contact/info", {
-        phone: data.phone,
-        email: data.email,
-        address: data.address,
-        hours: data.hours,
-        socialLinks: {
-          facebook: data.facebook,
-          instagram: data.instagram,
-        },
+      return await apiRequest("/api/contact/info", {
+        method: "PUT",
+        body: JSON.stringify({
+          phone: data.phone,
+          email: data.email,
+          address: data.address,
+          hours: data.hours,
+          socialLinks: {
+            facebook: data.facebook,
+            instagram: data.instagram,
+          },
+        }),
+        headers: { "Content-Type": "application/json" }
       });
     },
     onSuccess: () => {
@@ -128,7 +138,9 @@ export default function AdminContact() {
 
   const markAsReadMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("PUT", `/api/contact/messages/${id}/read`);
+      return await apiRequest(`/api/contact/messages/${id}/read`, {
+        method: "PUT"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
@@ -138,7 +150,9 @@ export default function AdminContact() {
 
   const archiveMessageMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("PUT", `/api/contact/messages/${id}/archive`);
+      return await apiRequest(`/api/contact/messages/${id}/archive`, {
+        method: "PUT"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
@@ -148,7 +162,11 @@ export default function AdminContact() {
 
   const replyToMessageMutation = useMutation({
     mutationFn: async ({ id, reply }: { id: string; reply: string }) => {
-      return await apiRequest("POST", `/api/contact/messages/${id}/reply`, { reply });
+      return await apiRequest(`/api/contact/messages/${id}/reply`, {
+        method: "POST",
+        body: JSON.stringify({ reply }),
+        headers: { "Content-Type": "application/json" }
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });

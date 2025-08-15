@@ -375,7 +375,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteContactMessage(id: string): Promise<boolean> {
     const result = await db.delete(schema.contactMessages).where(eq(schema.contactMessages.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Contact Info
