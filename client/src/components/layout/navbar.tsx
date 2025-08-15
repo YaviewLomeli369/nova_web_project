@@ -9,12 +9,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ShoppingCart, User, LogOut, Settings } from "lucide-react";
+import { ShoppingCart, User, LogOut, Settings, Menu, X } from "lucide-react";
+import { useState } from "react";
 
 export function Navbar() {
   const [location] = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const { data: config } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
@@ -49,9 +59,10 @@ export function Navbar() {
                   </span>
                 )}
               </div>
-              <span className="text-xl font-semibold text-gray-900">{appearance.brandName || "Sistema Modular"}</span>
+              <span className="hidden sm:block text-xl font-semibold text-gray-900">{appearance.brandName || "Sistema Modular"}</span>
             </Link>
 
+            {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-6">
               {navItems.map((item) => (
                 <Link
@@ -69,64 +80,161 @@ export function Navbar() {
             </div>
           </div>
 
-          <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="sm">
-              <ShoppingCart className="h-4 w-4" />
+          <div className="flex items-center space-x-2">
+            {/* Shopping Cart */}
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/store">
+                <ShoppingCart className="h-4 w-4" />
+              </Link>
             </Button>
 
-            {isAuthenticated ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback>
-                        {user?.username?.substring(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="end" forceMount>
-                  <div className="flex items-center justify-start gap-2 p-2">
-                    <div className="flex flex-col space-y-1 leading-none">
-                      <p className="font-medium">{user?.username}</p>
-                      <p className="w-[200px] truncate text-sm text-muted-foreground">
-                        {user?.email}
-                      </p>
-                      <p className="text-xs text-muted-foreground capitalize">
-                        {user?.role}
-                      </p>
+            {/* Desktop Auth */}
+            <div className="hidden sm:flex items-center space-x-2">
+              {isAuthenticated ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback>
+                          {user?.username?.substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56" align="end" forceMount>
+                    <div className="flex items-center justify-start gap-2 p-2">
+                      <div className="flex flex-col space-y-1 leading-none">
+                        <p className="font-medium">{user?.username}</p>
+                        <p className="w-[200px] truncate text-sm text-muted-foreground">
+                          {user?.email}
+                        </p>
+                        <p className="text-xs text-muted-foreground capitalize">
+                          {user?.role}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile">
-                      <User className="mr-2 h-4 w-4" />
-                      <span>Perfil</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  {user?.role === "admin" || user?.role === "superuser" ? (
                     <DropdownMenuItem asChild>
-                      <Link href="/admin">
-                        <Settings className="mr-2 h-4 w-4" />
-                        <span>Administración</span>
+                      <Link href="/profile">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Perfil</span>
                       </Link>
                     </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem onClick={() => logout()}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Cerrar Sesión</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <div className="flex items-center space-x-2">
-                <Button variant="ghost" size="sm" asChild>
-                  <Link href="/login">Iniciar Sesión</Link>
+                    {user?.role === "admin" || user?.role === "superuser" ? (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin">
+                          <Settings className="mr-2 h-4 w-4" />
+                          <span>Administración</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onClick={() => logout()}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Cerrar Sesión</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href="/login">Iniciar Sesión</Link>
+                  </Button>
+                  <Button size="sm" asChild>
+                    <Link href="/register">Registrarse</Link>
+                  </Button>
+                </>
+              )}
+            </div>
+
+            {/* Mobile Menu */}
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="sm" className="md:hidden">
+                  <Menu className="h-5 w-5" />
                 </Button>
-                <Button size="sm" asChild>
-                  <Link href="/register">Registrarse</Link>
-                </Button>
-              </div>
-            )}
+              </SheetTrigger>
+              <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+                <SheetHeader>
+                  <SheetTitle className="text-left">Navegación</SheetTitle>
+                  <SheetDescription className="text-left">
+                    {appearance.brandName || "Sistema Modular"}
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="flex flex-col space-y-4 mt-6">
+                  {/* Navigation Links */}
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`text-lg font-medium transition-colors hover:text-primary p-2 rounded-md ${
+                        location === item.href
+                          ? "text-primary bg-primary/10"
+                          : "text-gray-700"
+                      }`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  
+                  <div className="border-t pt-4">
+                    {isAuthenticated ? (
+                      <div className="space-y-2">
+                        <div className="p-2 bg-gray-50 rounded-md">
+                          <p className="font-medium">{user?.username}</p>
+                          <p className="text-sm text-gray-600">{user?.email}</p>
+                          <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
+                        </div>
+                        <Link
+                          href="/profile"
+                          className="flex items-center space-x-2 text-gray-700 hover:text-primary p-2 rounded-md"
+                          onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                          <User className="h-4 w-4" />
+                          <span>Perfil</span>
+                        </Link>
+                        {user?.role === "admin" || user?.role === "superuser" ? (
+                          <Link
+                            href="/admin"
+                            className="flex items-center space-x-2 text-gray-700 hover:text-primary p-2 rounded-md"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            <Settings className="h-4 w-4" />
+                            <span>Administración</span>
+                          </Link>
+                        ) : null}
+                        <button
+                          onClick={() => {
+                            logout();
+                            setIsMobileMenuOpen(false);
+                          }}
+                          className="flex items-center space-x-2 text-red-600 hover:text-red-700 p-2 rounded-md w-full text-left"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          <span>Cerrar Sesión</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Link
+                          href="/login"
+                          className="block w-full text-center py-2 px-4 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
+                          onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                          Iniciar Sesión
+                        </Link>
+                        <Link
+                          href="/register"
+                          className="block w-full text-center py-2 px-4 bg-primary text-white rounded-md hover:bg-primary/90"
+                          onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                          Registrarse
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
       </div>

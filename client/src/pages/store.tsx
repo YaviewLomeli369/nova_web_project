@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { SEOHead } from "@/components/seo-head";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import type { SiteConfig } from "@shared/schema";
 import { 
   ShoppingCart, 
   Star, 
@@ -24,6 +28,15 @@ import {
 export default function Store() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Fetch site config for SEO and appearance
+  const { data: config } = useQuery<SiteConfig>({
+    queryKey: ["/api/config"],
+    queryFn: () => apiRequest("/api/config", { method: "GET" }),
+  });
+
+  const configData = config?.config as any;
+  const appearance = configData?.appearance || {};
   
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [showProductModal, setShowProductModal] = useState(false);
@@ -139,12 +152,39 @@ export default function Store() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+    <div className="min-h-screen bg-background" style={{ 
+      backgroundColor: appearance.backgroundColor || 'inherit',
+      color: appearance.textColor || 'inherit',
+      fontFamily: appearance.fontFamily || 'inherit'
+    }}>
+      <SEOHead 
+        title={`Tienda - ${appearance.brandName || "Sistema Modular"}`}
+        description="Productos y servicios disponibles en nuestra tienda online"
+      />
+      <Navbar />
+      
+      {/* Store Header */}
+      <section className="bg-primary text-white py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
+            Tienda Online
+          </h1>
+          <p className="text-xl text-blue-100" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
+            Descubre nuestros productos y servicios
+          </p>
+        </div>
+      </section>
+
+      {/* Store Controls */}
       <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold">Tienda Online</h1>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="flex items-center space-x-4 flex-wrap gap-2">
+              <h2 className="text-lg font-semibold">Productos</h2>
+              <Badge variant="secondary">
+                {filteredProducts.length} productos
+              </Badge>
+            </div>
             <Button 
               onClick={() => setShowCartModal(true)}
               className="relative"
@@ -522,6 +562,8 @@ export default function Store() {
           )}
         </DialogContent>
       </Dialog>
+      
+      <Footer />
     </div>
   );
 }

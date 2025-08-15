@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { SEOHead } from "@/components/seo-head";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { Home } from "lucide-react";
 
 export default function Register() {
   const [username, setUsername] = useState("");
@@ -49,15 +53,30 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl text-center">Crear Cuenta</CardTitle>
-          <CardDescription className="text-center">
-            Regístrate para acceder a todas las funcionalidades
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="min-h-screen bg-background">
+      <SEOHead title="Crear Cuenta - Sistema Modular" />
+      <Navbar />
+      
+      <div className="flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-4rem)]">
+        <div className="w-full max-w-md space-y-6">
+          {/* Back to Home Button */}
+          <div className="text-center">
+            <Link href="/">
+              <Button variant="outline" className="inline-flex items-center">
+                <Home className="w-4 h-4 mr-2" />
+                Volver al Inicio
+              </Button>
+            </Link>
+          </div>
+          
+          <Card className="w-full">
+            <CardHeader className="space-y-1">
+              <CardTitle className="text-2xl text-center">Crear Cuenta</CardTitle>
+              <CardDescription className="text-center">
+                Regístrate para acceder a todas las funcionalidades
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">Usuario</Label>
@@ -138,8 +157,12 @@ export default function Register() {
               Volver al inicio
             </Link>
           </div>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+      
+      <Footer />
     </div>
   );
 }
