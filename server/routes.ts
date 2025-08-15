@@ -946,7 +946,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const productData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(productData);
-      res.json(product);
+
+      // Auto-sync with Stripe if payment config is active
+      try {
+        const paymentConfig = await storage.getPaymentConfig();
+        if (paymentConfig?.isActive && paymentConfig.stripeSecretKey) {
+          const stripeClient = new Stripe(paymentConfig.stripeSecretKey, {
+            apiVersion: "2025-07-30.basil",
+          });
+
+          // Create product in Stripe
+          const stripeProduct = await stripeClient.products.create({
+            name: product.name,
+            description: product.description ?? undefined,
+            metadata: {
+              localProductId: product.id,
+            },
+            images: Array.isArray(product.images) ? product.images : [],
+          });
+
+          // Create price in Stripe
+          const stripePrice = await stripeClient.prices.create({
+            product: stripeProduct.id,
+            unit_amount: product.price, // Price is already in cents
+            currency: 'usd',
+          });
+
+          // Update product with Stripe IDs
+          const updatedProduct = await storage.updateProduct(product.id, {
+            ...product,
+            stripeProductId: stripeProduct.id,
+            stripePriceId: stripePrice.id,
+          });
+
+          console.log(`Product ${product.name} synced with Stripe:`, {
+            stripeProductId: stripeProduct.id,
+            stripePriceId: stripePrice.id,
+          });
+
+          res.json(updatedProduct);
+        } else {
+          res.json(product);
+        }
+      } catch (stripeError: any) {
+        console.error("Error syncing with Stripe:", stripeError);
+        // Return the created product even if Stripe sync fails
+        res.json({
+          ...product,
+          stripeError: "Failed to sync with Stripe: " + stripeError.message
+        });
+      }
     } catch (error) {
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
     }
@@ -959,7 +1008,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!updatedProduct) {
         return res.status(404).json({ message: "Product not found" });
       }
-      res.json(updatedProduct);
+
+      // Sync with Stripe if product has Stripe IDs and payment config is active
+      try {
+        const paymentConfig = await storage.getPaymentConfig();
+        if (paymentConfig?.isActive && paymentConfig.stripeSecretKey && updatedProduct.stripeProductId) {
+          const stripeClient = new Stripe(paymentConfig.stripeSecretKey, {
+            apiVersion: "2025-07-30.basil",
+          });
+
+          // Update product in Stripe
+          await stripeClient.products.update(updatedProduct.stripeProductId, {
+            name: updatedProduct.name,
+            description: updatedProduct.description ?? undefined,
+            images: Array.isArray(updatedProduct.images) ? updatedProduct.images : [],
+          });
+
+          // If price changed, create new price (Stripe prices are immutable)
+          if (updatedProduct.price !== undefined && updatedProduct.stripePriceId) {
+            const stripePrice = await stripeClient.prices.create({
+              product: updatedProduct.stripeProductId,
+              unit_amount: updatedProduct.price,
+              currency: 'usd',
+            });
+
+            // Update with new price ID
+            const finalProduct = await storage.updateProduct(id, {
+              ...updatedProduct,
+              stripePriceId: stripePrice.id,
+            });
+
+            console.log(`Product ${updatedProduct.name} updated in Stripe with new price:`, stripePrice.id);
+            res.json(finalProduct);
+          } else {
+            console.log(`Product ${updatedProduct.name} updated in Stripe`);
+            res.json(updatedProduct);
+          }
+        } else {
+          res.json(updatedProduct);
+        }
+      } catch (stripeError: any) {
+        console.error("Error syncing with Stripe:", stripeError);
+        res.json({
+          ...updatedProduct,
+          stripeError: "Failed to sync with Stripe: " + stripeError.message
+        });
+      }
     } catch (error) {
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
     }
@@ -1740,7 +1834,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Valid amount is required" });
       }
 
-      const paymentIntent = await stripe.paymentIntents.create({
+      // Get payment config to use the correct Stripe instance
+      const paymentConfig = await storage.getPaymentConfig();
+      if (!paymentConfig?.isActive || !paymentConfig.stripeSecretKey) {
+        return res.status(400).json({ error: "Payment processing not configured" });
+      }
+
+      const stripeClient = new Stripe(paymentConfig.stripeSecretKey, {
+        apiVersion: "2025-07-30.basil",
+      });
+
+      const paymentIntent = await stripeClient.paymentIntents.create({
         amount: Math.round(amount * 100), // Convert to cents
         currency,
         metadata,

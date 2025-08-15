@@ -119,6 +119,8 @@ export const products = pgTable("products", {
   tags: jsonb("tags"),
   seoTitle: text("seo_title"),
   seoDescription: text("seo_description"),
+  stripeProductId: text("stripe_product_id"),
+  stripePriceId: text("stripe_price_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
