@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { 
   BarChart3, 
@@ -11,8 +12,11 @@ import {
   Calendar, 
   Mail,
   FileText,
-  Settings
+  Settings,
+  Menu,
+  X
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface SidebarItem {
   href: string;
@@ -38,6 +42,7 @@ const sidebarItems: SidebarItem[] = [
 
 export function AdminSidebar() {
   const [location] = useLocation();
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const groupedItems = sidebarItems.reduce((acc, item) => {
     const section = item.section || "main";
@@ -47,7 +52,7 @@ export function AdminSidebar() {
   }, {} as Record<string, SidebarItem[]>);
 
   return (
-    <aside className="w-64 bg-white shadow-sm border-r border-gray-200 fixed left-0 top-16 bottom-0 overflow-y-auto">
+    <aside className="w-64 bg-white shadow-sm border-r border-gray-200 fixed left-0 top-16 bottom-0 overflow-y-auto z-30 lg:block hidden">
       <nav className="p-4 space-y-2">
         {/* Main items (no section) */}
         {groupedItems.main?.map((item) => {

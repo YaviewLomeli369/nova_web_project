@@ -70,9 +70,9 @@ export default function AdminUsers() {
 
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<UserType> }) => {
-      return await apiRequest(`/api/users/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
+      return await apiRequest("PUT", `/api/users/${id}`, {
+        ...data,
+        ...requireAuth(),
       });
     },
     onSuccess: () => {
@@ -429,7 +429,64 @@ export default function AdminUsers() {
           </CardContent>
         </Card>
 
-        <EditUserDialog />
+        {/* Edit User Dialog */}
+        <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar Usuario</DialogTitle>
+              <DialogDescription>
+                Modifica los datos del usuario {editingUser?.username}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-role">Rol</Label>
+                <Select
+                  value={editFormData.role}
+                  onValueChange={(value) => setEditFormData({ ...editFormData, role: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar rol" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {currentUser?.role === "superuser" && (
+                      <>
+                        <SelectItem value="superuser">Superuser</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="staff">Staff</SelectItem>
+                        <SelectItem value="cliente">Cliente</SelectItem>
+                      </>
+                    )}
+                    {currentUser?.role === "admin" && (
+                      <>
+                        <SelectItem value="staff">Staff</SelectItem>
+                        <SelectItem value="cliente">Cliente</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="edit-active"
+                  checked={editFormData.isActive}
+                  onChange={(e) => setEditFormData({ ...editFormData, isActive: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <Label htmlFor="edit-active">Usuario activo</Label>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditingUser(null)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleUpdateUser}>
+                Guardar Cambios
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );

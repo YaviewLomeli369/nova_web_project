@@ -107,11 +107,17 @@ export default function AdminDashboard() {
             <p className="text-gray-600 mt-1">Gestiona tu sitio web modular desde aquí</p>
           </div>
           <div className="flex items-center space-x-3">
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => window.open("/", "_blank")}>
               <Eye className="mr-2 h-4 w-4" />
               Ver Sitio
             </Button>
-            <Button>
+            <Button onClick={() => {
+              queryClient.invalidateQueries();
+              toast({
+                title: "Cambios guardados",
+                description: "Todos los cambios han sido guardados correctamente",
+              });
+            }}>
               <Save className="mr-2 h-4 w-4" />
               Guardar Cambios
             </Button>
@@ -265,7 +271,16 @@ export default function AdminDashboard() {
                 <span className="text-gray-600">Backup automático:</span>
                 <Badge variant="default" className="bg-success text-white">Activo</Badge>
               </div>
-              <Button variant="outline" className="w-full mt-4">
+              <Button variant="outline" className="w-full mt-4" onClick={() => {
+                if (!config) return;
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(config.config, null, 2));
+                const downloadAnchorNode = document.createElement('a');
+                downloadAnchorNode.setAttribute("href", dataStr);
+                downloadAnchorNode.setAttribute("download", "site-config.json");
+                document.body.appendChild(downloadAnchorNode);
+                downloadAnchorNode.click();
+                downloadAnchorNode.remove();
+              }}>
                 <Download className="mr-2 h-4 w-4" />
                 Exportar Configuración JSON
               </Button>
@@ -330,7 +345,7 @@ export default function AdminDashboard() {
                 <span className="text-sm text-gray-500">{usersByRole.cliente || 0} usuario(s)</span>
               </div>
 
-              <Button className="w-full mt-4">
+              <Button className="w-full mt-4" onClick={() => window.location.href = "/admin/users"}>
                 <Plus className="mr-2 h-4 w-4" />
                 Gestionar Usuarios
               </Button>

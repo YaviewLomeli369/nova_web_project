@@ -105,7 +105,42 @@ export default function AdminModules() {
               <Download className="mr-2 h-4 w-4" />
               Exportar Configuración
             </Button>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => {
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.accept = '.json';
+              input.onchange = async (e) => {
+                const file = (e.target as HTMLInputElement).files?.[0];
+                if (!file) return;
+                
+                try {
+                  const text = await file.text();
+                  const importedConfig = JSON.parse(text);
+                  
+                  await fetch("/api/config", {
+                    method: "PUT",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+                    },
+                    body: JSON.stringify({ config: importedConfig }),
+                  });
+                  
+                  queryClient.invalidateQueries({ queryKey: ["/api/config"] });
+                  toast({
+                    title: "Configuración importada",
+                    description: "La configuración se ha importado correctamente",
+                  });
+                } catch (error) {
+                  toast({
+                    variant: "destructive",
+                    title: "Error",
+                    description: "No se pudo importar la configuración",
+                  });
+                }
+              };
+              input.click();
+            }}>
               <Upload className="mr-2 h-4 w-4" />
               Importar Configuración
             </Button>

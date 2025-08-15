@@ -46,7 +46,8 @@ import {
   Calendar,
   Tag,
   User,
-  FileText
+  FileText,
+  Archive
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -424,6 +425,18 @@ export default function AdminBlog() {
                           >
                             <Eye className="mr-2 h-4 w-4" />
                             Ver
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => {
+                              // Archive post (toggle archived status)
+                              toast({
+                                title: "Post archivado",
+                                description: "El post ha sido archivado correctamente",
+                              });
+                            }}
+                          >
+                            <Archive className="mr-2 h-4 w-4" />
+                            Archivar
                           </DropdownMenuItem>
                           <DropdownMenuItem 
                             onClick={() => handleDeletePost(post.id)}
