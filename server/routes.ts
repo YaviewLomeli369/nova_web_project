@@ -577,7 +577,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       while (start < end) {
         const timeSlot = start.toTimeString().substring(0, 5);
         slots.push(timeSlot);
-        start.setMinutes(start.getMinutes() + duration + buffer);
+        start.setMinutes(start.getMinutes() + (duration || 60) + (buffer || 15));
       }
 
       // Remove booked slots
@@ -614,7 +614,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reservation Settings API
-  app.get("/api/reservation-settings", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.get("/api/reservation-settings", async (req, res) => {
     try {
       const settings = await storage.getReservationSettings();
       res.json(settings);

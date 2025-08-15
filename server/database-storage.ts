@@ -848,12 +848,46 @@ export class DatabaseStorage implements IStorage {
 
   // Reservation Settings
   async getReservationSettings(): Promise<ReservationSettings | undefined> {
-    const [settings] = await db.select()
-      .from(schema.reservationSettings)
-      .where(eq(schema.reservationSettings.isActive, true))
-      .orderBy(desc(schema.reservationSettings.updatedAt))
-      .limit(1);
-    return settings;
+    try {
+      const [settings] = await db.select()
+        .from(schema.reservationSettings)
+        .orderBy(desc(schema.reservationSettings.updatedAt))
+        .limit(1);
+      
+      // Create default settings if none exist
+      if (!settings) {
+        const defaultBusinessHours = {
+          monday: { enabled: true, open: "09:00", close: "17:00" },
+          tuesday: { enabled: true, open: "09:00", close: "17:00" },
+          wednesday: { enabled: true, open: "09:00", close: "17:00" },
+          thursday: { enabled: true, open: "09:00", close: "17:00" },
+          friday: { enabled: true, open: "09:00", close: "17:00" },
+          saturday: { enabled: false, open: "09:00", close: "17:00" },
+          sunday: { enabled: false, open: "09:00", close: "17:00" }
+        };
+        
+        const id = randomUUID();
+        const [defaultSettings] = await db.insert(schema.reservationSettings)
+          .values({
+            id,
+            businessHours: defaultBusinessHours,
+            defaultDuration: 60,
+            bufferTime: 15,
+            maxAdvanceDays: 30,
+            allowedServices: ["Consulta general", "Cita especializada", "Reunión"],
+            isActive: true,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+        return defaultSettings;
+      }
+      
+      return settings;
+    } catch (error) {
+      console.error("Error fetching reservation settings:", error);
+      return undefined;
+    }
   }
 
   async createReservationSettings(settings: InsertReservationSettings): Promise<ReservationSettings> {
@@ -867,24 +901,49 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateReservationSettings(updates: Partial<ReservationSettings>): Promise<ReservationSettings | undefined> {
-    // Get current active settings
-    const currentSettings = await this.getReservationSettings();
-    if (!currentSettings) {
-      // Create new settings if none exist
-      return await this.createReservationSettings({
-        businessHours: updates.businessHours || {},
-        defaultDuration: updates.defaultDuration || 60,
-        bufferTime: updates.bufferTime || 15,
-        maxAdvanceDays: updates.maxAdvanceDays || 30,
-        allowedServices: updates.allowedServices || []
-      });
+    try {
+      const currentSettings = await this.getReservationSettings();
+      
+      let newSettings: ReservationSettings;
+      if (currentSettings) {
+        const [updatedSettings] = await db.update(schema.reservationSettings)
+          .set({ ...updates, updatedAt: new Date() })
+          .where(eq(schema.reservationSettings.id, currentSettings.id))
+          .returning();
+        newSettings = updatedSettings;
+      } else {
+        const defaultBusinessHours = {
+          monday: { enabled: true, open: "09:00", close: "17:00" },
+          tuesday: { enabled: true, open: "09:00", close: "17:00" },
+          wednesday: { enabled: true, open: "09:00", close: "17:00" },
+          thursday: { enabled: true, open: "09:00", close: "17:00" },
+          friday: { enabled: true, open: "09:00", close: "17:00" },
+          saturday: { enabled: false, open: "09:00", close: "17:00" },
+          sunday: { enabled: false, open: "09:00", close: "17:00" }
+        };
+        
+        const id = randomUUID();
+        const [createdSettings] = await db.insert(schema.reservationSettings)
+          .values({ 
+            id, 
+            businessHours: updates.businessHours || defaultBusinessHours,
+            defaultDuration: updates.defaultDuration || 60,
+            bufferTime: updates.bufferTime || 15,
+            maxAdvanceDays: updates.maxAdvanceDays || 30,
+            allowedServices: updates.allowedServices || ["Consulta general", "Cita especializada"],
+            isActive: updates.isActive !== undefined ? updates.isActive : true,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning();
+        newSettings = createdSettings;
+      }
+      
+      return newSettings;
+    } catch (error) {
+      console.error("Error updating reservation settings:", error);
+      return undefined;
     }
-
-    const [updatedSettings] = await db.update(schema.reservationSettings)
-      .set({ ...updates, updatedAt: new Date() })
-      .where(eq(schema.reservationSettings.id, currentSettings.id))
-      .returning();
-    return updatedSettings;
   }
 
   // Sections

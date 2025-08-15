@@ -72,7 +72,18 @@ export default function AdminReservationSettings() {
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: InsertReservationSettings) => {
-      return await apiRequest("PUT", "/api/reservation-settings", data);
+      const response = await fetch("/api/reservation-settings", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        throw new Error("Failed to update settings");
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
