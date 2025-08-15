@@ -21,7 +21,9 @@ import {
   Save,
   Crown,
   UserCog,
-  User
+  User,
+  FileText,
+  Package
 } from "lucide-react";
 import type { SiteConfig, User as UserType } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +46,18 @@ export default function AdminDashboard() {
 
   const { data: contactMessages } = useQuery({
     queryKey: ["/api/contact/messages"],
+  });
+
+  const { data: blogPosts } = useQuery({
+    queryKey: ["/api/blog"],
+  });
+
+  const { data: orders } = useQuery({
+    queryKey: ["/api/store/orders"],
+  });
+
+  const { data: products } = useQuery({
+    queryKey: ["/api/store/products"],
   });
 
   const modules = config?.config?.frontpage?.modulos || {};
@@ -173,8 +187,8 @@ export default function AdminDashboard() {
               icon={ShoppingCart}
               isActive={modules.tienda?.activo || false}
               stats={{
-                "Productos": "0",
-                "Órdenes": "0",
+                "Productos": products?.length?.toString() || "0",
+                "Órdenes": orders?.length?.toString() || "0",
               }}
               onToggle={(active) => handleModuleToggle("tienda", active)}
               onManage={() => window.location.href = "/admin/store"}
@@ -211,8 +225,8 @@ export default function AdminDashboard() {
               icon={HelpCircle}
               isActive={modules.faqs?.activo || false}
               stats={{
-                "Preguntas": "0",
-                "Categorías": "0",
+                "Preguntas": "En desarrollo",
+                "Categorías": "Próximamente",
               }}
               onToggle={(active) => handleModuleToggle("faqs", active)}
               onManage={() => window.location.href = "/admin/faqs"}
@@ -229,6 +243,32 @@ export default function AdminDashboard() {
               }}
               onToggle={(active) => handleModuleToggle("contacto", active)}
               onManage={() => window.location.href = "/admin/contact"}
+            />
+
+            <ModuleCard
+              name="Blog"
+              description="Artículos y noticias"
+              icon={FileText}
+              isActive={modules.blog?.activo || false}
+              stats={{
+                "Artículos": blogPosts?.length?.toString() || "0",
+                "Publicados": blogPosts?.filter((post: any) => post.status === 'published')?.length?.toString() || "0",
+              }}
+              onToggle={(active) => handleModuleToggle("blog", active)}
+              onManage={() => window.location.href = "/admin/blog"}
+            />
+
+            <ModuleCard
+              name="Pedidos"
+              description="Gestión de órdenes"
+              icon={Package}
+              isActive={modules.tienda?.activo || false}
+              stats={{
+                "Total": orders?.length?.toString() || "0",
+                "Pendientes": orders?.filter((order: any) => order.status === 'pending')?.length?.toString() || "0",
+              }}
+              onToggle={(active) => handleModuleToggle("tienda", active)}
+              onManage={() => window.location.href = "/admin/orders"}
             />
 
             <ModuleCard
