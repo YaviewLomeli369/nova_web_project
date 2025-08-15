@@ -35,8 +35,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <AdminTopbar />
       <div className="flex pt-16">
         <AdminSidebar />
-        <main className="flex-1 lg:ml-64 ml-0 p-4 lg:p-8">
-          {children}
+        <main className="flex-1 lg:ml-64 ml-0 p-4 lg:p-8 min-w-0 overflow-x-auto">
+          <div className="max-w-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

@@ -222,10 +222,10 @@ export default function AdminTestimonials() {
           <CardHeader>
             <CardTitle>Lista de Testimonios</CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <div className="min-w-full">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
               <Table>
-              <TableHeader>
+                <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[120px]">Cliente</TableHead>
                   <TableHead className="min-w-[200px]">Contenido</TableHead>
@@ -235,7 +235,7 @@ export default function AdminTestimonials() {
                   <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+                <TableBody>
                 {filteredTestimonials.map((testimonial) => (
                   <TableRow key={testimonial.id}>
                     <TableCell>
@@ -318,8 +318,8 @@ export default function AdminTestimonials() {
                     </TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
-            </Table>
+                </TableBody>
+              </Table>
             </div>
 
             {filteredTestimonials.length === 0 && (

@@ -324,7 +324,7 @@ export default function AdminContact() {
               <CardContent className="overflow-x-auto">
                 <div className="min-w-full">
                   <Table>
-                  <TableHeader>
+                    <TableHeader>
                     <TableRow>
                       <TableHead className="min-w-[150px]">Remitente</TableHead>
                       <TableHead className="min-w-[150px]">Asunto</TableHead>
@@ -406,7 +406,7 @@ export default function AdminContact() {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                  </Table>
                 </div>
 
                 {filteredMessages.length === 0 && (

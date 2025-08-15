@@ -296,15 +296,16 @@ export default function AdminUsers() {
           <CardHeader>
             <CardTitle>Lista de Usuarios</CardTitle>
           </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                 <TableRow>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Rol</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
+                  <TableHead className="min-w-[150px]">Usuario</TableHead>
+                  <TableHead className="min-w-[200px]">Email</TableHead>
+                  <TableHead className="min-w-[100px]">Rol</TableHead>
+                  <TableHead className="min-w-[100px]">Estado</TableHead>
+                  <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -376,7 +377,8 @@ export default function AdminUsers() {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+                </Table>
+            </div>
 
             {filteredUsers.length === 0 && (
               <div className="text-center py-8 text-gray-500">
