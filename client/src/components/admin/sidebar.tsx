@@ -51,8 +51,7 @@ export function AdminSidebar() {
     return acc;
   }, {} as Record<string, SidebarItem[]>);
 
-  return (
-    <aside className="w-64 bg-white shadow-sm border-r border-gray-200 fixed left-0 top-16 bottom-0 overflow-y-auto z-30 lg:block hidden">
+  const SidebarContent = () => (
       <nav className="p-4 space-y-2">
         {/* Main items (no section) */}
         {groupedItems.main?.map((item) => {
@@ -66,6 +65,7 @@ export function AdminSidebar() {
                   ? "bg-primary/10 text-primary font-medium"
                   : "text-gray-700 hover:bg-gray-100"
               }`}
+              onClick={() => setIsMobileOpen(false)}
             >
               <Icon className="w-5 h-5" />
               <span>{item.label}</span>
@@ -93,6 +93,7 @@ export function AdminSidebar() {
                         ? "bg-primary/10 text-primary font-medium"
                         : "text-gray-700 hover:bg-gray-100"
                     }`}
+                    onClick={() => setIsMobileOpen(false)}
                   >
                     <Icon className="w-5 h-5" />
                     <span>{item.label}</span>
@@ -112,6 +113,41 @@ export function AdminSidebar() {
           );
         })}
       </nav>
-    </aside>
+  );
+
+  return (
+    <>
+      {/* Mobile Menu Button */}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="fixed top-4 left-4 z-50 lg:hidden"
+        onClick={() => setIsMobileOpen(!isMobileOpen)}
+      >
+        {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </Button>
+
+      {/* Mobile Overlay */}
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setIsMobileOpen(false)}
+        />
+      )}
+
+      {/* Desktop Sidebar */}
+      <aside className="w-64 bg-white shadow-sm border-r border-gray-200 fixed left-0 top-16 bottom-0 overflow-y-auto z-30 hidden lg:block">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Sidebar */}
+      <aside className={`w-64 bg-white shadow-sm border-r border-gray-200 fixed left-0 top-0 bottom-0 overflow-y-auto z-50 transform transition-transform duration-300 lg:hidden ${
+        isMobileOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}>
+        <div className="pt-16">
+          <SidebarContent />
+        </div>
+      </aside>
+    </>
   );
 }
