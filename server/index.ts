@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { initializeStoreData } from "./store-setup";
+import { initializeSiteConfig } from "./site-config-setup";
 
 const app = express();
 app.use(express.json());
@@ -40,8 +41,9 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
   
-  // Initialize store data on startup
+  // Initialize store data and site configuration on startup
   await initializeStoreData();
+  await initializeSiteConfig();
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
