@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { Button } from "@/components/ui/button";
@@ -65,14 +65,38 @@ export default function AdminAppearance() {
   });
 
   // Cargar configuración existente
-  useState(() => {
-    if (config?.config && typeof config.config === 'object' && 'appearance' in config.config) {
-      setAppearance(prev => ({
-        ...prev,
-        ...(config.config as any).appearance
-      }));
+  useEffect(() => {
+    if (config?.config && typeof config.config === 'object') {
+      const configData = config.config as any;
+      if (configData.appearance) {
+        setAppearance(prev => ({
+          ...prev,
+          primaryColor: configData.appearance.primaryColor || prev.primaryColor,
+          secondaryColor: configData.appearance.secondaryColor || prev.secondaryColor,
+          accentColor: configData.appearance.accentColor || prev.accentColor,
+          backgroundColor: configData.appearance.backgroundColor || prev.backgroundColor,
+          textColor: configData.appearance.textColor || prev.textColor,
+          linkColor: configData.appearance.linkColor || prev.linkColor,
+          fontFamily: configData.appearance.fontFamily || prev.fontFamily,
+          fontSize: configData.appearance.fontSize || prev.fontSize,
+          lineHeight: configData.appearance.lineHeight || prev.lineHeight,
+          headingFont: configData.appearance.headingFont || prev.headingFont,
+          containerWidth: configData.appearance.containerWidth || prev.containerWidth,
+          headerHeight: configData.appearance.headerHeight || prev.headerHeight,
+          footerStyle: configData.appearance.footerStyle || prev.footerStyle,
+          logoUrl: configData.appearance.logoUrl || prev.logoUrl,
+          faviconUrl: configData.appearance.faviconUrl || prev.faviconUrl,
+          brandName: configData.appearance.brandName || prev.brandName,
+          tagline: configData.appearance.tagline || prev.tagline,
+          metaTitle: configData.appearance.metaTitle || prev.metaTitle,
+          metaDescription: configData.appearance.metaDescription || prev.metaDescription,
+          ogImage: configData.appearance.ogImage || prev.ogImage,
+          mobileBreakpoint: configData.appearance.mobileBreakpoint || prev.mobileBreakpoint,
+          tabletBreakpoint: configData.appearance.tabletBreakpoint || prev.tabletBreakpoint,
+        }));
+      }
     }
-  });
+  }, [config]);
 
   const saveAppearanceMutation = useMutation({
     mutationFn: async (appearanceData: typeof appearance) => {
@@ -80,22 +104,7 @@ export default function AdminAppearance() {
       
       const updatedConfig = {
         ...currentConfig,
-        appearance: {
-          colores: {
-            primario: appearanceData.primaryColor,
-            secundario: appearanceData.secondaryColor,
-            acento: appearanceData.accentColor,
-            fondo: appearanceData.backgroundColor,
-            texto: appearanceData.textColor,
-            enlace: appearanceData.linkColor,
-          },
-          tipografia: {
-            fontFamily: appearanceData.fontFamily,
-            fontSize: appearanceData.fontSize,
-            lineHeight: appearanceData.lineHeight,
-            headingFont: appearanceData.headingFont,
-          }
-        }
+        appearance: appearanceData
       };
 
       return await apiRequest("/api/config", {

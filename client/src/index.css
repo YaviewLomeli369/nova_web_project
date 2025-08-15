@@ -97,27 +97,31 @@
 }
 
 @layer utilities {
-  .bg-primary { background-color: var(--primary); }
-  .bg-secondary { background-color: var(--secondary); }
-  .bg-success { background-color: var(--success); }
-  .bg-warning { background-color: var(--warning); }
-  .bg-error { background-color: var(--error); }
+  .bg-primary { background-color: hsl(var(--primary)); }
+  .bg-secondary { background-color: hsl(var(--secondary)); }
+  .bg-success { background-color: hsl(var(--success)); }
+  .bg-warning { background-color: hsl(var(--warning)); }
+  .bg-error { background-color: hsl(var(--error)); }
   
-  .text-primary { color: var(--primary); }
-  .text-secondary { color: var(--secondary); }
-  .text-success { color: var(--success); }
-  .text-warning { color: var(--warning); }
-  .text-error { color: var(--error); }
+  .text-primary { color: hsl(var(--primary)); }
+  .text-secondary { color: hsl(var(--secondary)); }
+  .text-success { color: hsl(var(--success)); }
+  .text-warning { color: hsl(var(--warning)); }
+  .text-error { color: hsl(var(--error)); }
   
-  .text-primary-foreground { color: var(--primary-foreground); }
-  .text-secondary-foreground { color: var(--secondary-foreground); }
-  .text-success-foreground { color: var(--success-foreground); }
-  .text-warning-foreground { color: var(--warning-foreground); }
-  .text-error-foreground { color: var(--error-foreground); }
+  .text-primary-foreground { color: hsl(var(--primary-foreground)); }
+  .text-secondary-foreground { color: hsl(var(--secondary-foreground)); }
+  .text-success-foreground { color: hsl(var(--success-foreground)); }
+  .text-warning-foreground { color: hsl(var(--warning-foreground)); }
+  .text-error-foreground { color: hsl(var(--error-foreground)); }
   
-  .border-primary { border-color: var(--primary); }
-  .border-secondary { border-color: var(--secondary); }
-  .border-success { border-color: var(--success); }
-  .border-warning { border-color: var(--warning); }
-  .border-error { border-color: var(--error); }
+  .border-primary { border-color: hsl(var(--primary)); }
+  .border-secondary { border-color: hsl(var(--secondary)); }
+  .border-success { border-color: hsl(var(--success)); }
+  .border-warning { border-color: hsl(var(--warning)); }
+  .border-error { border-color: hsl(var(--error)); }
+  
+  .dynamic-bg { background-color: var(--dynamic-bg, inherit); }
+  .dynamic-text { color: var(--dynamic-text, inherit); }
+  .dynamic-font { font-family: var(--font-sans); }
 }

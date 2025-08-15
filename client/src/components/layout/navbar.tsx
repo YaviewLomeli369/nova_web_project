@@ -20,7 +20,9 @@ export function Navbar() {
     queryKey: ["/api/config"],
   });
 
-  const modules = config?.config?.frontpage?.modulos || {};
+  const configData = config?.config as any;
+  const modules = configData?.frontpage?.modulos || {};
+  const appearance = configData?.appearance || {};
 
   const navItems = [
     { href: "/", label: "Inicio", always: true },
@@ -28,7 +30,7 @@ export function Navbar() {
     { href: "/faqs", label: "FAQs", moduleKey: "faqs" },
     { href: "/contact", label: "Contacto", moduleKey: "contacto" },
     { href: "/store", label: "Tienda", moduleKey: "tienda" },
-  ].filter(item => item.always || modules[item.moduleKey]?.activo);
+  ].filter(item => item.always || (item.moduleKey && modules[item.moduleKey]?.activo));
 
   return (
     <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
@@ -37,9 +39,15 @@ export function Navbar() {
           <div className="flex items-center space-x-8">
             <Link href="/" className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">S</span>
+                {appearance.logoUrl ? (
+                  <img src={appearance.logoUrl} alt="Logo" className="w-6 h-6 object-contain" />
+                ) : (
+                  <span className="text-white font-bold text-sm">
+                    {appearance.brandName?.charAt(0) || "S"}
+                  </span>
+                )}
               </div>
-              <span className="text-xl font-semibold text-gray-900">Sistema Modular</span>
+              <span className="text-xl font-semibold text-gray-900">{appearance.brandName || "Sistema Modular"}</span>
             </Link>
 
             <div className="hidden md:flex items-center space-x-6">

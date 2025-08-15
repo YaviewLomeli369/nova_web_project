@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { SEOHead } from "@/components/seo-head";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { SiteConfig, Section, Testimonial } from "@shared/schema";
@@ -20,19 +21,32 @@ export default function Home() {
   });
 
   const featuredTestimonials = testimonials?.filter(t => t.isFeatured && t.isApproved).slice(0, 3) || [];
+  
+  const configData = config?.config as any;
+  const appearance = configData?.appearance || {};
+  const frontpage = configData?.frontpage || {};
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" style={{ 
+      backgroundColor: appearance.backgroundColor || 'inherit',
+      color: appearance.textColor || 'inherit',
+      fontFamily: appearance.fontFamily || 'inherit'
+    }}>
+      <SEOHead 
+        title={appearance.metaTitle || appearance.brandName}
+        description={appearance.metaDescription}
+        image={appearance.ogImage}
+      />
       <Navbar />
       
       {/* Hero Section */}
       <section className="bg-primary text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-6xl font-bold mb-6">
-            {config?.config?.frontpage?.contenidos?.titulo || "Bienvenido a Nuestro Sistema Modular"}
+          <h1 className="text-4xl md:text-6xl font-bold mb-6" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
+            {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema Modular"}
           </h1>
-          <p className="text-xl md:text-2xl mb-8 text-blue-100">
-            {config?.config?.frontpage?.contenidos?.subtitulo || "Calidad y Servicio a tu Alcance"}
+          <p className="text-xl md:text-2xl mb-8 text-blue-100" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
+            {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
           </p>
           <div className="space-x-4">
             <Button size="lg" variant="secondary" asChild>

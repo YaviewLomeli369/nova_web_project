@@ -1,20 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ContactInfo } from "@shared/schema";
+import type { ContactInfo, SiteConfig } from "@shared/schema";
 
 export function Footer() {
   const { data: contactInfo } = useQuery<ContactInfo>({
     queryKey: ["/api/contact/info"],
   });
 
+  const { data: config } = useQuery<SiteConfig>({
+    queryKey: ["/api/config"],
+  });
+
+  const configData = config?.config as any;
+  const appearance = configData?.appearance || {};
+
   return (
     <footer className="bg-gray-900 text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
-            <h3 className="text-lg font-semibold mb-4">Sistema Modular</h3>
+            <h3 className="text-lg font-semibold mb-4">{appearance.brandName || "Sistema Modular"}</h3>
             <p className="text-gray-300 text-sm">
-              Plantilla web modular y reutilizable para crear sitios completos
-              configurables por JSON.
+              {appearance.tagline || "Plantilla web modular y reutilizable para crear sitios completos configurables por JSON."}
             </p>
           </div>
 
@@ -39,9 +45,9 @@ export function Footer() {
           <div>
             <h3 className="text-lg font-semibold mb-4">Redes Sociales</h3>
             <div className="flex space-x-4">
-              {contactInfo?.socialLinks?.facebook && (
+              {contactInfo?.socialLinks && (contactInfo.socialLinks as any)?.facebook && (
                 <a
-                  href={contactInfo.socialLinks.facebook}
+                  href={(contactInfo.socialLinks as any).facebook}
                   className="text-gray-300 hover:text-white transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -49,9 +55,9 @@ export function Footer() {
                   Facebook
                 </a>
               )}
-              {contactInfo?.socialLinks?.instagram && (
+              {contactInfo?.socialLinks && (contactInfo.socialLinks as any)?.instagram && (
                 <a
-                  href={contactInfo.socialLinks.instagram}
+                  href={(contactInfo.socialLinks as any).instagram}
                   className="text-gray-300 hover:text-white transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -64,7 +70,7 @@ export function Footer() {
         </div>
 
         <div className="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-300">
-          <p>&copy; 2024 Sistema Modular. Todos los derechos reservados.</p>
+          <p>&copy; 2024 {appearance.brandName || "Sistema Modular"}. Todos los derechos reservados.</p>
         </div>
       </div>
     </footer>

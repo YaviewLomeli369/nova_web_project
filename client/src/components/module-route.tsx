@@ -5,7 +5,7 @@ import NotFound from "@/pages/not-found";
 
 interface ModuleRouteProps {
   path: string;
-  component: React.ComponentType;
+  component: any;
   moduleKey: string;
 }
 
@@ -14,7 +14,8 @@ export function ModuleRoute({ path, component: Component, moduleKey }: ModuleRou
     queryKey: ["/api/config"],
   });
 
-  const modules = config?.config?.frontpage?.modulos || {};
+  const configData = config?.config as any;
+  const modules = configData?.frontpage?.modulos || {};
   const isModuleActive = modules[moduleKey]?.activo;
 
   return (
