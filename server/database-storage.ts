@@ -878,8 +878,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost | undefined> {
+    // Clean the updates to remove timestamp fields that should be auto-managed
+    const { createdAt, updatedAt, ...cleanUpdates } = updates as any;
+    
     const [updatedPost] = await db.update(schema.blogPosts)
-      .set({ ...updates, updatedAt: new Date() })
+      .set({ 
+        ...cleanUpdates, 
+        updatedAt: new Date() 
+      })
       .where(eq(schema.blogPosts.id, id))
       .returning();
     return updatedPost ? { ...updatedPost, authorName: 'Admin' } : undefined;

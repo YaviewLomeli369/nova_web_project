@@ -558,9 +558,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/blog/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
     try {
       const { id } = req.params;
+      // Clean the data and ensure proper types - remove timestamp fields and other computed fields
+      const { updatedAt, createdAt, authorName, views, id: bodyId, ...cleanData } = req.body;
       const postData = {
-        ...req.body,
-        updatedAt: new Date(),
+        ...cleanData,
         updatedBy: (req as any).userId,
       };
       const updatedPost = await storage.updateBlogPost(id, postData);
