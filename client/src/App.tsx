@@ -21,6 +21,7 @@ import Register from "@/pages/auth/register";
 import CreateAdmin from "@/pages/auth/create-admin";
 import Setup from "@/pages/setup";
 import Profile from "@/pages/profile";
+import Checkout from "@/pages/checkout";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -34,6 +35,7 @@ import AdminSections from "@/pages/admin/sections";
 import AdminAppearance from "@/pages/admin/appearance";
 import AdminReservations from "@/pages/admin/reservations";
 import AdminReservationSettings from "@/pages/admin/reservation-settings";
+import AdminPayments from "@/pages/admin/payments";
 import AdminBlog from "@/pages/admin/blog";
 
 import NotFound from "@/pages/not-found";
@@ -58,6 +60,7 @@ function Router() {
       <Route path="/create-admin" component={CreateAdmin} />
       <Route path="/setup" component={Setup} />
       <Route path="/profile" component={Profile} />
+      <Route path="/checkout" component={Checkout} />
       
       {/* Admin routes */}
       <Route path="/admin" component={AdminDashboard} />
@@ -71,6 +74,7 @@ function Router() {
       <Route path="/admin/appearance" component={AdminAppearance} />
       <Route path="/admin/reservations" component={AdminReservations} />
       <Route path="/admin/reservation-settings" component={AdminReservationSettings} />
+      <Route path="/admin/payments" component={AdminPayments} />
       <Route path="/admin/blog" component={AdminBlog} />
       
       {/* 404 fallback */}
@@ -84,7 +88,17 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Router />
-        <InlineEditor />
+        <InlineEditor 
+          isEditMode={false}
+          canEdit={false}
+          editableElements={[]}
+          activeElement={null}
+          onToggleEdit={() => {}}
+          onSave={() => {}}
+          onEdit={() => {}}
+          onSelect={() => {}}
+          onCancel={() => {}}
+        />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

@@ -26,7 +26,8 @@ import type {
   Section, InsertSection,
   BlogPost, InsertBlogPost,
   PageCustomization, InsertPageCustomization,
-  VisualCustomization, InsertVisualCustomization
+  VisualCustomization, InsertVisualCustomization,
+  PaymentConfig, InsertPaymentConfig
 } from "@shared/schema";
 
 export interface IStorage {
@@ -167,6 +168,10 @@ export interface IStorage {
   getReservationSettings(): Promise<ReservationSettings | undefined>;
   createReservationSettings(settings: InsertReservationSettings): Promise<ReservationSettings>;
   updateReservationSettings(settings: Partial<ReservationSettings>): Promise<ReservationSettings | undefined>;
+
+  // Payment Configuration
+  getPaymentConfig(): Promise<PaymentConfig | undefined>;
+  updatePaymentConfig(config: InsertPaymentConfig): Promise<PaymentConfig>;
   
   // Sections
   getAllSections(): Promise<Section[]>;
@@ -1211,6 +1216,42 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error deleting visual customizations:', error);
       return false;
+    }
+  }
+
+  // Payment Configuration
+  async getPaymentConfig(): Promise<PaymentConfig | undefined> {
+    try {
+      const [config] = await db.select().from(schema.paymentConfig).limit(1);
+      return config;
+    } catch (error) {
+      console.error('Error getting payment config:', error);
+      return undefined;
+    }
+  }
+
+  async updatePaymentConfig(configData: InsertPaymentConfig): Promise<PaymentConfig> {
+    try {
+      // Check if config exists
+      const existing = await this.getPaymentConfig();
+      
+      if (existing) {
+        // Update existing config
+        const [updated] = await db.update(schema.paymentConfig)
+          .set({ ...configData, updatedAt: new Date() })
+          .where(eq(schema.paymentConfig.id, existing.id))
+          .returning();
+        return updated;
+      } else {
+        // Create new config
+        const [created] = await db.insert(schema.paymentConfig)
+          .values(configData)
+          .returning();
+        return created;
+      }
+    } catch (error) {
+      console.error('Error updating payment config:', error);
+      throw error;
     }
   }
 }

@@ -1606,7 +1606,130 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update product image
+  app.put("/api/products/:id/image", async (req, res) => {
+    try {
+      const { imageURL } = req.body;
+      const productId = req.params.id;
+      
+      if (!imageURL) {
+        return res.status(400).json({ error: "imageURL is required" });
+      }
+
+      // Get existing product
+      const product = await storage.getProduct(productId);
+      if (!product) {
+        return res.status(404).json({ error: "Product not found" });
+      }
+
+      // Normalize the object URL to internal path
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = objectStorageService.normalizeObjectEntityPath(imageURL);
+      
+      // Update product with new image
+      const updatedProduct = await storage.updateProduct(productId, {
+        ...product,
+        images: [normalizedPath]
+      });
+
+      res.json(updatedProduct);
+    } catch (error) {
+      console.error("Error updating product image:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // =================== OBJECT STORAGE ROUTES ===================
+
+  // Object storage upload endpoint
+  app.post("/api/objects/upload", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error getting upload URL:", error);
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // Serve private objects (with basic access)
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error: any) {
+      console.error("Error downloading object:", error);
+      if (error.constructor.name === 'ObjectNotFoundError') {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
   // =================== STRIPE PAYMENT API ROUTES ===================
+
+  // Payment Configuration Routes
+  app.get("/api/payment-config", requireAuth, requireRole(["superuser", "admin"]), async (req, res) => {
+    try {
+      const config = await storage.getPaymentConfig();
+      // Don't expose secret key in response unless it's just to check if it exists
+      if (config && config.stripeSecretKey) {
+        const sanitizedConfig = {
+          ...config,
+          stripeSecretKey: config.stripeSecretKey ? "***" : ""
+        };
+        res.json(sanitizedConfig);
+      } else {
+        res.json(config);
+      }
+    } catch (error) {
+      console.error("Error fetching payment config:", error);
+      res.status(500).json({ message: "Failed to fetch payment configuration" });
+    }
+  });
+
+  app.put("/api/payment-config", requireAuth, requireRole(["superuser", "admin"]), async (req, res) => {
+    try {
+      const { stripePublicKey, stripeSecretKey, isActive } = req.body;
+      
+      const configData = {
+        stripePublicKey,
+        stripeSecretKey,
+        isActive: Boolean(isActive),
+        updatedBy: (req as any).userId
+      };
+
+      const updatedConfig = await storage.updatePaymentConfig(configData);
+      
+      // Return sanitized config
+      const sanitizedConfig = {
+        ...updatedConfig,
+        stripeSecretKey: updatedConfig.stripeSecretKey ? "***" : ""
+      };
+      
+      res.json(sanitizedConfig);
+    } catch (error) {
+      console.error("Error updating payment config:", error);
+      res.status(500).json({ message: "Failed to update payment configuration" });
+    }
+  });
+
+  // Get public payment configuration (for checkout)
+  app.get("/api/payment-config/public", async (req, res) => {
+    try {
+      const config = await storage.getPaymentConfig();
+      // Only return public key and status
+      res.json({
+        stripePublicKey: config?.stripePublicKey || null,
+        isActive: config?.isActive || false
+      });
+    } catch (error) {
+      console.error("Error fetching public payment config:", error);
+      res.status(500).json({ message: "Failed to fetch payment configuration" });
+    }
+  });
 
   // Create payment intent for one-time payments
   app.post("/api/create-payment-intent", async (req, res) => {

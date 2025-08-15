@@ -205,13 +205,19 @@ function AdminStoreContent() {
       const uploadedFile = result.successful[0];
       const imageURL = uploadedFile.uploadURL;
       
-      if (selectedProduct?.id) {
+      if (imageURL && selectedProduct?.id) {
         // Update existing product
         updateProductImageMutation.mutate({ id: selectedProduct.id, imageURL });
-      } else {
+      } else if (imageURL) {
         // Store temporarily for new product
         setTempImageUrl(imageURL);
         toast({ title: "Imagen subida exitosamente", description: "Se aplicará al guardar el producto" });
+      } else {
+        toast({ 
+          title: "Error", 
+          description: "No se pudo obtener la URL de la imagen",
+          variant: "destructive"
+        });
       }
     }
   };

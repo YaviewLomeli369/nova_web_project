@@ -70,6 +70,16 @@ export const contactMessages = pgTable("contact_messages", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// Payment Configuration (Stripe keys, etc)
+export const paymentConfig = pgTable("payment_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  stripePublicKey: text("stripe_public_key"),
+  stripeSecretKey: text("stripe_secret_key"),
+  isActive: boolean("is_active").default(false),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  updatedBy: varchar("updated_by").references(() => users.id),
+});
+
 // Contact Information
 export const contactInfo = pgTable("contact_info", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -539,3 +549,5 @@ export type BlogCategory = typeof blogCategories.$inferSelect;
 export type InsertBlogCategory = z.infer<typeof insertBlogCategorySchema>;
 export type Section = typeof sections.$inferSelect;
 export type InsertSection = z.infer<typeof insertSectionSchema>;
+export type PaymentConfig = typeof paymentConfig.$inferSelect;
+export type InsertPaymentConfig = typeof paymentConfig.$inferInsert;
