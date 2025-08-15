@@ -35,9 +35,12 @@ import {
   Search, 
   MoreVertical,
   Archive,
+  ArchiveRestore,
   Trash2,
   Reply,
   MailOpen,
+  Eye,
+  EyeOff,
   Phone,
   MapPin,
   Clock,
@@ -148,6 +151,18 @@ export default function AdminContact() {
     },
   });
 
+  const markAsUnreadMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest(`/api/contact/messages/${id}/unread`, {
+        method: "PUT"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+      toast({ title: "Mensaje marcado como no leído" });
+    },
+  });
+
   const archiveMessageMutation = useMutation({
     mutationFn: async (id: string) => {
       return await apiRequest(`/api/contact/messages/${id}/archive`, {
@@ -157,6 +172,18 @@ export default function AdminContact() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
       toast({ title: "Mensaje archivado" });
+    },
+  });
+
+  const unarchiveMessageMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest(`/api/contact/messages/${id}/unarchive`, {
+        method: "PUT"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+      toast({ title: "Mensaje recuperado de archivo" });
     },
   });
 
@@ -184,12 +211,22 @@ export default function AdminContact() {
   });
 
   const markAsRead = (message: ContactMessage) => {
-    markAsReadMutation.mutate(message.id);
+    if (message.isRead) {
+      markAsUnreadMutation.mutate(message.id);
+    } else {
+      markAsReadMutation.mutate(message.id);
+    }
   };
 
-  const markAsArchived = (message: ContactMessage) => {
-    archiveMessageMutation.mutate(message.id);
+  const toggleArchive = (message: ContactMessage) => {
+    if (message.isArchived) {
+      unarchiveMessageMutation.mutate(message.id);
+    } else {
+      archiveMessageMutation.mutate(message.id);
+    }
   };
+
+
 
   const filteredMessages = messages?.filter(message => {
     const matchesSearch = message.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -457,25 +494,39 @@ export default function AdminContact() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              {!message.isRead && (
-                                <DropdownMenuItem onClick={() => markAsRead(message)}>
-                                  <MailOpen className="mr-2 h-4 w-4" />
-                                  Marcar como leído
-                                </DropdownMenuItem>
-                              )}
+                              <DropdownMenuItem onClick={() => markAsRead(message)}>
+                                {message.isRead ? (
+                                  <>
+                                    <EyeOff className="mr-2 h-4 w-4" />
+                                    Marcar como no leído
+                                  </>
+                                ) : (
+                                  <>
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    Marcar como leído
+                                  </>
+                                )}
+                              </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => {
                                 setSelectedMessage(message);
-                                if (!message.isRead) markAsRead(message);
+                                setReplyContent("");
                               }}>
                                 <Reply className="mr-2 h-4 w-4" />
                                 Responder
                               </DropdownMenuItem>
-                              {!message.isArchived && (
-                                <DropdownMenuItem onClick={() => markAsArchived(message)}>
-                                  <Archive className="mr-2 h-4 w-4" />
-                                  Archivar
-                                </DropdownMenuItem>
-                              )}
+                              <DropdownMenuItem onClick={() => toggleArchive(message)}>
+                                {message.isArchived ? (
+                                  <>
+                                    <ArchiveRestore className="mr-2 h-4 w-4" />
+                                    Recuperar de archivo
+                                  </>
+                                ) : (
+                                  <>
+                                    <Archive className="mr-2 h-4 w-4" />
+                                    Archivar
+                                  </>
+                                )}
+                              </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => deleteMessageMutation.mutate(message.id)}
                                 className="text-destructive"

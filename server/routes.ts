@@ -449,11 +449,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Mark message as unread
+  app.put("/api/contact/messages/:id/unread", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedMessage = await storage.updateContactMessage(id, { isRead: false });
+      if (!updatedMessage) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      res.json(updatedMessage);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
   // Archive message
   app.put("/api/contact/messages/:id/archive", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedMessage = await storage.updateContactMessage(id, { isArchived: true });
+      if (!updatedMessage) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      res.json(updatedMessage);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Unarchive message
+  app.put("/api/contact/messages/:id/unarchive", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedMessage = await storage.updateContactMessage(id, { isArchived: false });
       if (!updatedMessage) {
         return res.status(404).json({ message: "Message not found" });
       }
