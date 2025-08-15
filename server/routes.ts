@@ -196,6 +196,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ ...user, password: undefined });
   });
 
+  // Visual customizations endpoints
+  app.get('/api/visual-customizations/:pageId', async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const customizations = await storage.getVisualCustomizations(pageId);
+      res.json(customizations);
+    } catch (error) {
+      console.error('Error fetching customizations:', error);
+      res.status(500).json({ message: 'Failed to fetch customizations' });
+    }
+  });
+
+  app.post('/api/visual-customizations', requireAuth, async (req, res) => {
+    try {
+      const userId = (req as any).userId;
+      const user = await storage.getUser(userId);
+      
+      if (!user || (user.role !== 'superuser' && user.role !== 'admin')) {
+        return res.status(403).json({ message: 'Insufficient permissions' });
+      }
+
+      const customizationData = {
+        ...req.body,
+        userId: userId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const customization = await storage.createVisualCustomization(customizationData);
+      res.json(customization);
+    } catch (error) {
+      console.error('Error saving customization:', error);
+      res.status(500).json({ message: 'Failed to save customization' });
+    }
+  });
+
   // Site config routes
   app.get("/api/config", async (req, res) => {
     const config = await storage.getSiteConfig();

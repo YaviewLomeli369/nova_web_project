@@ -1127,6 +1127,37 @@ export class DatabaseStorage implements IStorage {
     return customization;
   }
 
+  async createVisualCustomization(customization: InsertVisualCustomization): Promise<VisualCustomization> {
+    const id = randomUUID();
+    const now = new Date();
+    
+    // First check if customization exists
+    const existing = await this.getVisualCustomization(customization.elementSelector, customization.pageId);
+    
+    if (existing) {
+      // Update existing
+      const [updated] = await db.update(schema.visualCustomizations)
+        .set({ 
+          value: customization.value,
+          property: customization.property,
+          userId: customization.userId,
+          updatedAt: now 
+        })
+        .where(eq(schema.visualCustomizations.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      // Create new
+      const [newCustomization] = await db.insert(schema.visualCustomizations).values({
+        id,
+        ...customization,
+        createdAt: now,
+        updatedAt: now
+      }).returning();
+      return newCustomization;
+    }
+  }
+
   async saveVisualCustomization(customization: InsertVisualCustomization): Promise<VisualCustomization> {
     const id = randomUUID();
     const now = new Date();

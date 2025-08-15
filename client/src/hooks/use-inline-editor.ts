@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -7,7 +7,7 @@ import type { VisualCustomization } from "@shared/schema";
 
 export interface EditableElement {
   id: string;
-  type: 'text' | 'color' | 'spacing' | 'size' | 'font';
+  type: 'text' | 'color' | 'background-color' | 'font-size' | 'font-family' | 'margin' | 'padding';
   elementType: 'text' | 'color' | 'size' | 'spacing';
   selector: string;
   property: string;
@@ -30,7 +30,7 @@ export function useInlineEditor(pageId: string) {
   // Fetch visual customizations
   const { data: customizations = [] } = useQuery({
     queryKey: [`/api/visual-customizations/${pageId}`],
-    enabled: !!pageId && canEdit && isEditMode,
+    enabled: !!pageId && canEdit,
   });
 
   // Save visual customization mutation
@@ -55,7 +55,24 @@ export function useInlineEditor(pageId: string) {
     },
   });
 
-  // Initialize editable elements manually
+  // Apply customizations to DOM
+  useEffect(() => {
+    if (customizations && customizations.length > 0) {
+      customizations.forEach((customization: VisualCustomization) => {
+        const elements = document.querySelectorAll(`[data-selector="${customization.elementSelector}"]`);
+        elements.forEach((element) => {
+          const htmlElement = element as HTMLElement;
+          if (customization.elementType === 'text' && customization.property === 'content') {
+            htmlElement.textContent = customization.value;
+          } else {
+            (htmlElement.style as any)[customization.property] = customization.value;
+          }
+        });
+      });
+    }
+  }, [customizations]);
+
+  // Initialize editable elements
   const initializeEditableElements = useCallback(() => {
     if (!canEdit || !isEditMode) return;
 
@@ -131,12 +148,12 @@ export function useInlineEditor(pageId: string) {
         selector,
         property,
         currentValue,
-        label: `${label}`,
+        label: `${label} (${editableType})`,
       });
     });
 
     setEditableElements(elements);
-  }, [canEdit, isEditMode, pageId]);
+  }, [canEdit, isEditMode]);
 
   // Update element value
   const updateElementValue = useCallback((elementId: string, newValue: string) => {
@@ -144,34 +161,16 @@ export function useInlineEditor(pageId: string) {
     if (!element) return;
 
     // Update in UI immediately
-    const domElement = document.querySelector(`[data-selector="${element.selector}"]`) as HTMLElement;
-    if (domElement) {
-      switch (element.type) {
-        case 'text':
-          domElement.textContent = newValue;
-          break;
-        case 'color':
-          if (element.property === 'backgroundColor') {
-            domElement.style.backgroundColor = newValue;
-          } else {
-            domElement.style.color = newValue;
-          }
-          break;
-        case 'font-size':
-          domElement.style.fontSize = newValue;
-          break;
-        case 'font':
-          domElement.style.fontFamily = newValue;
-          break;
-        case 'spacing':
-          if (element.property === 'margin') {
-            domElement.style.margin = newValue;
-          } else if (element.property === 'padding') {
-            domElement.style.padding = newValue;
-          }
-          break;
+    const domElements = document.querySelectorAll(`[data-selector="${element.selector}"]`);
+    domElements.forEach((domElement) => {
+      const htmlElement = domElement as HTMLElement;
+      
+      if (element.property === 'content') {
+        htmlElement.textContent = newValue;
+      } else {
+        (htmlElement.style as any)[element.property] = newValue;
       }
-    }
+    });
 
     // Update local state
     setEditableElements(prev => 
@@ -195,10 +194,11 @@ export function useInlineEditor(pageId: string) {
       property: element.property,
       value: element.currentValue,
       label: element.label,
+      userId: user?.id,
     };
 
     saveCustomizationMutation.mutate(customizationData);
-  }, [editableElements, pageId, saveCustomizationMutation]);
+  }, [editableElements, pageId, user?.id, saveCustomizationMutation]);
 
   // Toggle edit mode
   const toggleEditMode = useCallback(() => {
@@ -218,7 +218,7 @@ export function useInlineEditor(pageId: string) {
       // Use a timeout to ensure DOM is ready
       setTimeout(() => {
         initializeEditableElements();
-      }, 200);
+      }, 100);
     } else {
       setEditableElements([]);
       setActiveElement(null);
