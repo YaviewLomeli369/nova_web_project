@@ -558,12 +558,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/blog/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
     try {
       const { id } = req.params;
-      const updatedPost = await storage.updateBlogPost(id, { ...req.body, updatedAt: new Date() });
+      const postData = {
+        ...req.body,
+        updatedAt: new Date(),
+        updatedBy: (req as any).userId,
+      };
+      const updatedPost = await storage.updateBlogPost(id, postData);
       if (!updatedPost) {
         return res.status(404).json({ message: "Blog post not found" });
       }
       res.json(updatedPost);
     } catch (error) {
+      console.error("Error updating blog post:", error);
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
     }
   });

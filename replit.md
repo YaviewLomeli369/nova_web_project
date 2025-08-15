@@ -2,7 +2,13 @@
 
 This is a modular web application system built with React and Express.js that provides a configurable platform for creating complete websites. The system features a modern tech stack with TypeScript, Tailwind CSS, and shadcn/ui components on the frontend, paired with an Express.js backend using in-memory storage for development. The application supports multiple user roles (superuser, admin, staff, cliente) and includes modules for testimonials, FAQs, contact management, blog, e-commerce store functionality, and reservations. The system is designed to be highly configurable through JSON-based site configuration, allowing administrators to enable/disable modules and customize content dynamically.
 
-## Recent Changes (August 14, 2025)
+## Recent Changes (August 15, 2025)
+- **BLOG SYSTEM COMPLETED**: Fixed all admin blog functionality issues
+  - Status saving now works correctly (published/draft based on user selection)
+  - Edit functionality fully implemented with complete dialog interface
+  - View functionality opens posts in new tab for preview
+  - Fixed tags input to allow comma-separated entries
+  - Improved error handling and data validation
 - Dashboard updated with real data instead of mock statistics
 - Blog module added to admin navigation and full CRUD interface
 - Contact form functionality fully implemented and working

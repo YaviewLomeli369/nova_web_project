@@ -154,11 +154,13 @@ export default function AdminBlog() {
   });
 
   const handleCreatePost = () => {
-    // Convert status to isPublished boolean
+    // Convert status to isPublished boolean and handle tags
     const postData = {
       ...newPost,
       isPublished: newPost.status === "published",
-      tags: typeof newPost.tags === 'string' ? newPost.tags.split(',').map(tag => tag.trim()) : newPost.tags
+      tags: typeof newPost.tags === 'string' ? 
+        newPost.tags.split(',').map(tag => tag.trim()).filter(Boolean) : 
+        Array.isArray(newPost.tags) ? newPost.tags : []
     };
     createPostMutation.mutate(postData);
   };
@@ -208,8 +210,10 @@ export default function AdminBlog() {
     
     const postData = {
       ...editingPost,
-      isPublished: editingPost.status === "published",
-      tags: typeof editingPost.tags === 'string' ? editingPost.tags.split(',').map(tag => tag.trim()) : editingPost.tags
+      isPublished: editingPost.status === "published" || editingPost.isPublished,
+      tags: typeof editingPost.tags === 'string' ? 
+        editingPost.tags.split(',').map(tag => tag.trim()).filter(Boolean) : 
+        Array.isArray(editingPost.tags) ? editingPost.tags : []
     };
     editPostMutation.mutate({ id: editingPost.id, postData });
   };
@@ -531,10 +535,10 @@ export default function AdminBlog() {
                 <Label htmlFor="tags">Tags (separados por comas)</Label>
                 <Input
                   id="tags"
-                  value={newPost.tags.join(", ")}
+                  value={Array.isArray(newPost.tags) ? newPost.tags.join(", ") : newPost.tags}
                   onChange={(e) => setNewPost({
                     ...newPost, 
-                    tags: e.target.value.split(",").map(tag => tag.trim()).filter(Boolean)
+                    tags: e.target.value
                   })}
                   placeholder="tecnología, tutorial, guía"
                 />
