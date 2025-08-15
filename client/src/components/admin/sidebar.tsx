@@ -16,9 +16,12 @@ import {
   Menu,
   X,
   CreditCard,
-  Package
+  Package,
+  LogOut,
+  Home
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 
 interface SidebarItem {
   href: string;
@@ -47,6 +50,7 @@ const sidebarItems: SidebarItem[] = [
 export function AdminSidebar() {
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const { logout } = useAuth();
 
   const groupedItems = sidebarItems.reduce((acc, item) => {
     const section = item.section || "main";
@@ -116,6 +120,21 @@ export function AdminSidebar() {
             </div>
           );
         })}
+        
+        {/* Logout Section */}
+        <div className="pt-4 border-t border-gray-200">
+          <Link href="/" className="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors text-gray-700 hover:bg-gray-100 mb-2">
+            <Home className="w-5 h-5" />
+            <span>Ir al Inicio</span>
+          </Link>
+          <button 
+            onClick={() => logout()}
+            className="w-full flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors text-red-600 hover:bg-red-50"
+          >
+            <LogOut className="w-5 h-5" />
+            <span>Cerrar Sesión</span>
+          </button>
+        </div>
       </nav>
   );
 
