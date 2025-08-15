@@ -37,18 +37,19 @@ export default function Store() {
   // Fetch products
   const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["/api/store/products", { active: "true" }],
-    queryFn: () => apiRequest("GET", "/api/store/products?active=true"),
+    queryFn: () => apiRequest("/api/store/products?active=true", { method: "GET" }),
   });
 
   // Fetch categories
   const { data: categories = [] } = useQuery({
     queryKey: ["/api/store/categories"],
+    queryFn: () => apiRequest("/api/store/categories", { method: "GET" }),
   });
 
   // Fetch featured products
   const { data: featuredProducts = [] } = useQuery({
     queryKey: ["/api/store/products", { featured: "true" }],
-    queryFn: () => apiRequest("GET", "/api/store/products?featured=true"),
+    queryFn: () => apiRequest("/api/store/products?featured=true", { method: "GET" }),
   });
 
   // Filter and sort products

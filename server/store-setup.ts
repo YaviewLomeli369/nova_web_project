@@ -218,7 +218,10 @@ export async function initializeStoreData() {
     ];
 
     for (const order of sampleOrders) {
-      await storage.createOrder(order);
+      await storage.createOrder({
+        ...order,
+        orderNumber: `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+      });
     }
 
     console.log("Store data initialized successfully");

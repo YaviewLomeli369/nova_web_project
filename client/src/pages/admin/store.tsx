@@ -36,33 +36,38 @@ export default function AdminStore() {
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
 
   // Fetch store statistics
-  const { data: stats } = useQuery({
+  const { data: stats = {} } = useQuery({
     queryKey: ["/api/store/stats"],
+    queryFn: () => apiRequest("/api/store/stats", { method: "GET" }),
   });
 
   // Fetch products
   const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["/api/store/products"],
+    queryFn: () => apiRequest("/api/store/products", { method: "GET" }),
   });
 
   // Fetch categories
   const { data: categories = [] } = useQuery({
     queryKey: ["/api/store/categories"],
+    queryFn: () => apiRequest("/api/store/categories", { method: "GET" }),
   });
 
   // Fetch orders
   const { data: orders = [] } = useQuery({
     queryKey: ["/api/store/orders"],
+    queryFn: () => apiRequest("/api/store/orders", { method: "GET" }),
   });
 
   // Fetch customers
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/store/customers"],
+    queryFn: () => apiRequest("/api/store/customers", { method: "GET" }),
   });
 
   // Product mutations
   const createProductMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/store/products", data),
+    mutationFn: (data: any) => apiRequest("/api/store/products", { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/store/stats"] });
@@ -81,7 +86,7 @@ export default function AdminStore() {
 
   const updateProductMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest("PUT", `/api/store/products/${id}`, data),
+      apiRequest(`/api/store/products/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
       setShowProductForm(false);
@@ -98,7 +103,7 @@ export default function AdminStore() {
   });
 
   const deleteProductMutation = useMutation({
-    mutationFn: (id: string) => apiRequest("DELETE", `/api/store/products/${id}`),
+    mutationFn: (id: string) => apiRequest(`/api/store/products/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/store/stats"] });
@@ -115,7 +120,7 @@ export default function AdminStore() {
 
   // Category mutations
   const createCategoryMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/store/categories", data),
+    mutationFn: (data: any) => apiRequest("/api/store/categories", { method: "POST", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/categories"] });
       setShowCategoryForm(false);
@@ -133,7 +138,7 @@ export default function AdminStore() {
 
   const updateOrderMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest("PUT", `/api/store/orders/${id}`, data),
+      apiRequest(`/api/store/orders/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/orders"] });
       toast({ title: "Pedido actualizado exitosamente" });
