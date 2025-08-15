@@ -90,24 +90,24 @@ export default function Blog() {
                   )}
                   <CardHeader>
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {Array.isArray(post.tags) && post.tags.map((tag: string) => (
-                        <Badge key={tag} variant="secondary" className="text-xs">
+                      {Array.isArray(post.tags) && post.tags.map((tag: string, index: number) => (
+                        <Badge key={`${post.id}-${tag}-${index}`} variant="secondary" className="text-xs">
                           {tag}
                         </Badge>
                       ))}
                     </div>
-                    <CardTitle className="line-clamp-2">
-                      <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors">
+                    <CardTitle className="line-clamp-2 text-base sm:text-lg break-word">
+                      <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors block">
                         {post.title}
                       </Link>
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-gray-600 mb-4 line-clamp-3">
+                    <p className="text-gray-600 mb-4 line-clamp-3 text-sm break-word">
                       {post.excerpt}
                     </p>
-                    <div className="flex items-center justify-between text-sm text-gray-500">
-                      <div className="flex items-center space-x-4">
+                    <div className="flex items-center justify-between text-sm text-gray-500 flex-wrap gap-2">
+                      <div className="flex items-center space-x-2 sm:space-x-4 flex-wrap gap-2">
                         <div className="flex items-center space-x-1">
                           <User className="w-4 h-4" />
                           <span>{post.authorName || 'Autor'}</span>

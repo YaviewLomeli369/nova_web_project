@@ -112,8 +112,8 @@ export default function BlogPost() {
           </div>
           
           <div className="flex flex-wrap gap-2 mb-4">
-            {post.tags?.map((tag) => (
-              <Badge key={tag} variant="secondary" className="bg-white/20 text-white">
+            {post.tags?.map((tag, index) => (
+              <Badge key={`${post.id}-${tag}-${index}`} variant="secondary" className="bg-white/20 text-white">
                 {tag}
               </Badge>
             ))}
@@ -171,8 +171,11 @@ export default function BlogPost() {
                 </div>
               )}
               
-              <div className="prose prose-lg max-w-none">
-                <div dangerouslySetInnerHTML={{ __html: post.content }} />
+              <div className="prose prose-lg max-w-none break-word">
+                <div 
+                  className="text-base leading-relaxed break-word"
+                  dangerouslySetInnerHTML={{ __html: post.content }} 
+                />
               </div>
             </CardContent>
           </Card>
