@@ -15,7 +15,8 @@ import {
   Settings,
   Menu,
   X,
-  CreditCard
+  CreditCard,
+  Package
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +37,7 @@ const sidebarItems: SidebarItem[] = [
   { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido" },
   { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido" },
   { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio" },
+  { href: "/admin/orders", label: "Pedidos", icon: Package, section: "Módulos de Negocio" },
   { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio" },
   { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio" },
   { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio" },

@@ -38,6 +38,7 @@ import AdminReservations from "@/pages/admin/reservations";
 import AdminReservationSettings from "@/pages/admin/reservation-settings";
 import AdminPayments from "@/pages/admin/payments";
 import AdminBlog from "@/pages/admin/blog";
+import AdminOrders from "@/pages/admin/orders";
 
 import NotFound from "@/pages/not-found";
 
@@ -78,6 +79,7 @@ function Router() {
       <Route path="/admin/reservation-settings" component={AdminReservationSettings} />
       <Route path="/admin/payments" component={AdminPayments} />
       <Route path="/admin/blog" component={AdminBlog} />
+      <Route path="/admin/orders" component={AdminOrders} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

@@ -1986,6 +1986,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Orders management endpoints
+  app.get("/api/store/orders", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const orders = await storage.getAllOrders();
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Error fetching orders" });
+    }
+  });
+
+  app.get("/api/store/orders/:id/items", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const orderItems = await storage.getOrderItems(id);
+      res.json(orderItems);
+    } catch (error) {
+      res.status(500).json({ message: "Error fetching order items" });
+    }
+  });
+
   // Get Stripe public key
   app.get("/api/stripe/public-key", (req, res) => {
     res.json({ 
