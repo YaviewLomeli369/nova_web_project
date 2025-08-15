@@ -22,6 +22,7 @@ import CreateAdmin from "@/pages/auth/create-admin";
 import Setup from "@/pages/setup";
 import Profile from "@/pages/profile";
 import Checkout from "@/pages/checkout";
+import CheckoutSuccess from "@/pages/checkout-success";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -61,6 +62,7 @@ function Router() {
       <Route path="/setup" component={Setup} />
       <Route path="/profile" component={Profile} />
       <Route path="/checkout" component={Checkout} />
+      <Route path="/checkout/success" component={CheckoutSuccess} />
       
       {/* Admin routes */}
       <Route path="/admin" component={AdminDashboard} />
