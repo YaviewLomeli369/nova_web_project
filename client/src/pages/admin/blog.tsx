@@ -58,14 +58,16 @@ interface BlogPost {
   content: string;
   excerpt: string;
   slug: string;
-  status: "draft" | "published" | "archived";
+  isPublished: boolean;
+  isFeatured: boolean;
   authorId: string;
   authorName?: string;
   tags: string[];
   featuredImage?: string;
-  publishedAt?: Date;
-  createdAt: Date;
-  updatedAt: Date;
+  publishedAt?: string | null;
+  views: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface BlogCategory {
@@ -86,7 +88,8 @@ export default function AdminBlog() {
     content: "",
     excerpt: "",
     slug: "",
-    status: "draft" as const,
+    isPublished: false,
+    isFeatured: false,
     tags: [] as string[],
     featuredImage: "",
   });
@@ -111,7 +114,13 @@ export default function AdminBlog() {
                          (post.excerpt || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (Array.isArray(post.tags) && post.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm.toLowerCase())));
     
-    const postStatus = post.publishedAt ? 'published' : 'draft';
+    let postStatus = 'draft';
+    if (post.isPublished && post.publishedAt) {
+      postStatus = 'published';
+    } else if (!post.isPublished && post.publishedAt) {
+      postStatus = 'archived';
+    }
+    
     const matchesStatus = statusFilter === "all" || postStatus === statusFilter;
     
     return matchesSearch && matchesStatus;
@@ -119,9 +128,9 @@ export default function AdminBlog() {
 
   const stats = {
     total: blogPosts.length,
-    published: blogPosts.filter(p => p.publishedAt).length,
-    draft: blogPosts.filter(p => !p.publishedAt).length,
-    archived: 0, // No archived status in current schema
+    published: blogPosts.filter(p => p.isPublished && p.publishedAt).length,
+    draft: blogPosts.filter(p => !p.isPublished && !p.publishedAt).length,
+    archived: blogPosts.filter(p => !p.isPublished && p.publishedAt).length,
   };
 
   const createPostMutation = useMutation({
@@ -140,7 +149,8 @@ export default function AdminBlog() {
         content: "",
         excerpt: "",
         slug: "",
-        status: "draft",
+        isPublished: false,
+        isFeatured: false,
         tags: [],
         featuredImage: "",
       });
@@ -155,10 +165,10 @@ export default function AdminBlog() {
   });
 
   const handleCreatePost = () => {
-    // Convert status to publishedAt and handle tags
+    // Handle tags and publishing
     const postData = {
       ...newPost,
-      publishedAt: newPost.status === "published" ? new Date().toISOString() : null,
+      publishedAt: newPost.isPublished ? new Date().toISOString() : null,
       tags: Array.isArray(newPost.tags) ? newPost.tags : 
             typeof newPost.tags === 'string' ? 
             newPost.tags.split(',').map(tag => tag.trim()).filter(Boolean) : []
@@ -210,7 +220,10 @@ export default function AdminBlog() {
     mutationFn: async (id: string) => {
       return await apiRequest(`/api/blog/${id}`, {
         method: "PUT",
-        body: JSON.stringify({ status: "archived" }),
+        body: JSON.stringify({ 
+          isPublished: false,
+          publishedAt: new Date().toISOString() // Keep published date but set as unpublished
+        }),
       });
     },
     onSuccess: () => {
@@ -231,8 +244,9 @@ export default function AdminBlog() {
     
     const postData = {
       ...editingPost,
-      publishedAt: editingPost.status === "published" || editingPost.publishedAt ? 
-        (editingPost.publishedAt || new Date().toISOString()) : null,
+      publishedAt: editingPost.isPublished ? 
+        (editingPost.publishedAt || new Date().toISOString()) : 
+        editingPost.publishedAt, // Keep existing publishedAt if already set
       tags: Array.isArray(editingPost.tags) ? editingPost.tags :
             typeof editingPost.tags === 'string' ? 
             editingPost.tags.split(',').map((tag: string) => tag.trim()).filter(Boolean) : []
@@ -410,8 +424,12 @@ export default function AdminBlog() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusColor(post.isPublished ? 'published' : 'draft') as any} className="capitalize">
-                        {post.isPublished ? 'Publicado' : 'Borrador'}
+                      <Badge variant={getStatusColor(
+                        post.isPublished && post.publishedAt ? 'published' : 
+                        !post.isPublished && post.publishedAt ? 'archived' : 'draft'
+                      ) as any} className="capitalize">
+                        {post.isPublished && post.publishedAt ? 'Publicado' : 
+                         !post.isPublished && post.publishedAt ? 'Archivado' : 'Borrador'}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -545,14 +563,19 @@ export default function AdminBlog() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="status">Estado</Label>
-                  <Select value={newPost.status} onValueChange={(value: any) => setNewPost({...newPost, status: value})}>
+                  <Select 
+                    value={newPost.isPublished ? "published" : "draft"} 
+                    onValueChange={(value) => setNewPost({
+                      ...newPost, 
+                      isPublished: value === "published"
+                    })}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="draft">Borrador</SelectItem>
                       <SelectItem value="published">Publicado</SelectItem>
-                      <SelectItem value="archived">Archivado</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -661,7 +684,6 @@ export default function AdminBlog() {
                       value={editingPost.isPublished ? "published" : "draft"} 
                       onValueChange={(value) => setEditingPost({
                         ...editingPost, 
-                        status: value,
                         isPublished: value === "published"
                       })}
                     >
