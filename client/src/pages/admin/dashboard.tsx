@@ -177,7 +177,7 @@ export default function AdminDashboard() {
                 "Órdenes": "0",
               }}
               onToggle={(active) => handleModuleToggle("tienda", active)}
-              onManage={() => {}}
+              onManage={() => window.location.href = "/admin/store"}
             />
 
             <ModuleCard
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
                 "Pendientes": testimonials?.filter(t => !t.isApproved)?.length?.toString() || "0",
               }}
               onToggle={(active) => handleModuleToggle("testimonios", active)}
-              onManage={() => {}}
+              onManage={() => window.location.href = "/admin/testimonials"}
             />
 
             <ModuleCard
@@ -202,7 +202,7 @@ export default function AdminDashboard() {
                 "Configurar": "horarios",
               }}
               onToggle={(active) => handleModuleToggle("reservas", active)}
-              onManage={() => {}}
+              onManage={() => window.location.href = "/admin/reservations"}
             />
 
             <ModuleCard
@@ -215,7 +215,7 @@ export default function AdminDashboard() {
                 "Categorías": "0",
               }}
               onToggle={(active) => handleModuleToggle("faqs", active)}
-              onManage={() => {}}
+              onManage={() => window.location.href = "/admin/faqs"}
             />
 
             <ModuleCard
@@ -228,7 +228,7 @@ export default function AdminDashboard() {
                 "Sin leer": "0",
               }}
               onToggle={(active) => handleModuleToggle("contacto", active)}
-              onManage={() => {}}
+              onManage={() => window.location.href = "/admin/contact"}
             />
 
             <ModuleCard
@@ -240,7 +240,7 @@ export default function AdminDashboard() {
                 "Secciones activas": "8",
               }}
               isRequired={true}
-              onManage={() => {}}
+              onManage={() => window.location.href = "/admin/sections"}
             />
           </div>
         </div>

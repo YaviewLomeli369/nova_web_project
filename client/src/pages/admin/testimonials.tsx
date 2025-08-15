@@ -222,16 +222,17 @@ export default function AdminTestimonials() {
           <CardHeader>
             <CardTitle>Lista de Testimonios</CardTitle>
           </CardHeader>
-          <CardContent>
-            <Table>
+          <CardContent className="overflow-x-auto">
+            <div className="min-w-full">
+              <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Contenido</TableHead>
-                  <TableHead>Calificación</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
+                  <TableHead className="min-w-[120px]">Cliente</TableHead>
+                  <TableHead className="min-w-[200px]">Contenido</TableHead>
+                  <TableHead className="min-w-[100px]">Calificación</TableHead>
+                  <TableHead className="min-w-[120px]">Estado</TableHead>
+                  <TableHead className="min-w-[100px]">Fecha</TableHead>
+                  <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -319,6 +320,7 @@ export default function AdminTestimonials() {
                 ))}
               </TableBody>
             </Table>
+            </div>
 
             {filteredTestimonials.length === 0 && (
               <div className="text-center py-8 text-gray-500">

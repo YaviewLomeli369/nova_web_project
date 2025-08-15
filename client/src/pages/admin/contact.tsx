@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { Button } from "@/components/ui/button";
@@ -72,26 +72,25 @@ export default function AdminContact() {
 
   const { data: contactInfo, isLoading: contactInfoLoading } = useQuery<ContactInfo>({
     queryKey: ["/api/contact/info"],
-    onSuccess: (data) => {
-      if (data) {
-        setContactFormData({
-          phone: data.phone || "",
-          email: data.email || "",
-          address: data.address || "",
-          hours: data.hours || "",
-          facebook: data.socialLinks?.facebook || "",
-          instagram: data.socialLinks?.instagram || "",
-        });
-      }
-    },
   });
+
+  // Set contact form data when contactInfo changes
+  React.useEffect(() => {
+    if (contactInfo) {
+      setContactFormData({
+        phone: contactInfo.phone || "",
+        email: contactInfo.email || "",
+        address: contactInfo.address || "",
+        hours: contactInfo.hours || "",
+        facebook: contactInfo.socialLinks?.facebook || "",
+        instagram: contactInfo.socialLinks?.instagram || "",
+      });
+    }
+  }, [contactInfo]);
 
   const updateMessageMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<ContactMessage> }) => {
-      return await apiRequest("PUT", `/api/contact/messages/${id}`, {
-        ...data,
-        ...requireAuth(),
-      });
+      return await apiRequest("PUT", `/api/contact/messages/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
@@ -100,7 +99,7 @@ export default function AdminContact() {
 
   const deleteMessageMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest("DELETE", `/api/contact/messages/${id}`, requireAuth());
+      return await apiRequest("DELETE", `/api/contact/messages/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
@@ -119,7 +118,6 @@ export default function AdminContact() {
           facebook: data.facebook,
           instagram: data.instagram,
         },
-        ...requireAuth(),
       });
     },
     onSuccess: () => {
@@ -323,16 +321,17 @@ export default function AdminContact() {
               <CardHeader>
                 <CardTitle>Bandeja de Mensajes</CardTitle>
               </CardHeader>
-              <CardContent>
-                <Table>
+              <CardContent className="overflow-x-auto">
+                <div className="min-w-full">
+                  <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Remitente</TableHead>
-                      <TableHead>Asunto</TableHead>
-                      <TableHead>Mensaje</TableHead>
-                      <TableHead>Estado</TableHead>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead className="text-right">Acciones</TableHead>
+                      <TableHead className="min-w-[150px]">Remitente</TableHead>
+                      <TableHead className="min-w-[150px]">Asunto</TableHead>
+                      <TableHead className="min-w-[200px]">Mensaje</TableHead>
+                      <TableHead className="min-w-[120px]">Estado</TableHead>
+                      <TableHead className="min-w-[100px]">Fecha</TableHead>
+                      <TableHead className="text-right min-w-[100px]">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -408,6 +407,7 @@ export default function AdminContact() {
                     ))}
                   </TableBody>
                 </Table>
+                </div>
 
                 {filteredMessages.length === 0 && (
                   <div className="text-center py-8 text-gray-500">

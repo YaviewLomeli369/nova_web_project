@@ -111,7 +111,7 @@ export default function AdminBlog() {
                          (post.excerpt || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (Array.isArray(post.tags) && post.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm.toLowerCase())));
     
-    const postStatus = post.isPublished ? 'published' : 'draft';
+    const postStatus = post.publishedAt ? 'published' : 'draft';
     const matchesStatus = statusFilter === "all" || postStatus === statusFilter;
     
     return matchesSearch && matchesStatus;
@@ -119,8 +119,8 @@ export default function AdminBlog() {
 
   const stats = {
     total: blogPosts.length,
-    published: blogPosts.filter(p => p.isPublished).length,
-    draft: blogPosts.filter(p => !p.isPublished).length,
+    published: blogPosts.filter(p => p.publishedAt).length,
+    draft: blogPosts.filter(p => !p.publishedAt).length,
     archived: 0, // No archived status in current schema
   };
 
@@ -155,13 +155,13 @@ export default function AdminBlog() {
   });
 
   const handleCreatePost = () => {
-    // Convert status to isPublished boolean and handle tags
+    // Convert status to publishedAt and handle tags
     const postData = {
       ...newPost,
-      isPublished: newPost.status === "published",
-      tags: typeof newPost.tags === 'string' ? 
-        newPost.tags.split(',').map(tag => tag.trim()).filter(Boolean) : 
-        Array.isArray(newPost.tags) ? newPost.tags : []
+      publishedAt: newPost.status === "published" ? new Date().toISOString() : null,
+      tags: Array.isArray(newPost.tags) ? newPost.tags : 
+            typeof newPost.tags === 'string' ? 
+            newPost.tags.split(',').map(tag => tag.trim()).filter(Boolean) : []
     };
     createPostMutation.mutate(postData);
   };
@@ -206,15 +206,36 @@ export default function AdminBlog() {
     },
   });
 
+  const archivePostMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest(`/api/blog/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status: "archived" }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/blog"] });
+      toast({ title: "Post archivado correctamente" });
+    },
+    onError: () => {
+      toast({ 
+        variant: "destructive",
+        title: "Error al archivar el post",
+        description: "No se pudo archivar el post"
+      });
+    },
+  });
+
   const handleUpdatePost = () => {
     if (!editingPost) return;
     
     const postData = {
       ...editingPost,
-      isPublished: editingPost.status === "published" || editingPost.isPublished,
-      tags: typeof editingPost.tags === 'string' ? 
-        editingPost.tags.split(',').map(tag => tag.trim()).filter(Boolean) : 
-        Array.isArray(editingPost.tags) ? editingPost.tags : []
+      publishedAt: editingPost.status === "published" || editingPost.publishedAt ? 
+        (editingPost.publishedAt || new Date().toISOString()) : null,
+      tags: Array.isArray(editingPost.tags) ? editingPost.tags :
+            typeof editingPost.tags === 'string' ? 
+            editingPost.tags.split(',').map((tag: string) => tag.trim()).filter(Boolean) : []
     };
     editPostMutation.mutate({ id: editingPost.id, postData });
   };
@@ -222,6 +243,12 @@ export default function AdminBlog() {
   const handleDeletePost = (id: string) => {
     if (confirm("¿Estás seguro de que quieres eliminar este post?")) {
       deletePostMutation.mutate(id);
+    }
+  };
+
+  const handleArchivePost = (id: string) => {
+    if (confirm("¿Estás seguro de que quieres archivar este post?")) {
+      archivePostMutation.mutate(id);
     }
   };
 
@@ -427,13 +454,7 @@ export default function AdminBlog() {
                             Ver
                           </DropdownMenuItem>
                           <DropdownMenuItem 
-                            onClick={() => {
-                              // Archive post (toggle archived status)
-                              toast({
-                                title: "Post archivado",
-                                description: "El post ha sido archivado correctamente",
-                              });
-                            }}
+                            onClick={() => handleArchivePost(post.id)}
                           >
                             <Archive className="mr-2 h-4 w-4" />
                             Archivar
