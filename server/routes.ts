@@ -930,7 +930,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       products = await storage.getAllProducts();
     }
     
-    res.json(products);
+    // Normalize image URLs for all products
+    const normalizedProducts = products.map(product => ({
+      ...product,
+      images: Array.isArray(product.images) 
+        ? product.images.map(url => {
+            if (typeof url === 'string' && url.startsWith('https://storage.googleapis.com/')) {
+              try {
+                const objectService = new ObjectStorageService();
+                return objectService.normalizeObjectEntityPath(url);
+              } catch {
+                return url;
+              }
+            }
+            return url;
+          })
+        : product.images
+    }));
+    
+    res.json(normalizedProducts);
   });
 
   app.get("/api/store/products/:id", async (req, res) => {
@@ -939,7 +957,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
     }
-    res.json(product);
+
+    // Normalize image URLs to use local object serving route
+    const normalizedProduct = {
+      ...product,
+      images: Array.isArray(product.images) 
+        ? product.images.map(url => {
+            if (typeof url === 'string' && url.startsWith('https://storage.googleapis.com/')) {
+              try {
+                const objectService = new ObjectStorageService();
+                return objectService.normalizeObjectEntityPath(url);
+              } catch {
+                return url;
+              }
+            }
+            return url;
+          })
+        : product.images
+    };
+
+    res.json(normalizedProduct);
   });
 
   app.post("/api/store/products", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
@@ -1954,6 +1991,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ 
       publicKey: process.env.VITE_STRIPE_PUBLIC_KEY 
     });
+  });
+
+  // Add route to serve private objects (for product images)
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
   });
 
   const httpServer = createServer(app);

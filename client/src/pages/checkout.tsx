@@ -180,8 +180,8 @@ export default function Checkout() {
 
   // Get product details
   const { data: product, isLoading: productLoading } = useQuery({
-    queryKey: ["/api/products", productId],
-    queryFn: () => apiRequest(`/api/products/${productId}`, { method: "GET" }),
+    queryKey: ["/api/store/products", productId],
+    queryFn: () => apiRequest(`/api/store/products/${productId}`, { method: "GET" }),
     enabled: !!productId,
   });
 
