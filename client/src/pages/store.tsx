@@ -144,11 +144,19 @@ export default function Store() {
   };
 
   const handleCheckout = () => {
-    // Here you would typically integrate with a payment processor
-    toast({ 
-      title: "Funcionalidad en desarrollo", 
-      description: "El checkout estará disponible próximamente" 
-    });
+    if (cart.length === 0) {
+      toast({
+        title: "Carrito vacío",
+        description: "Agrega productos al carrito antes de proceder al checkout",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // For now, redirect to checkout page with the first product
+    // In a full implementation, you would handle multiple items
+    const firstItem = cart[0];
+    window.location.href = `/checkout?product=${firstItem.product.id}&quantity=${firstItem.quantity}`;
   };
 
   return (
