@@ -79,7 +79,7 @@ export default function AdminBlog() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+  const [editingPost, setEditingPost] = useState<any>(null);
   const [newPost, setNewPost] = useState({
     title: "",
     content: "",
@@ -154,7 +154,13 @@ export default function AdminBlog() {
   });
 
   const handleCreatePost = () => {
-    createPostMutation.mutate(newPost);
+    // Convert status to isPublished boolean
+    const postData = {
+      ...newPost,
+      isPublished: newPost.status === "published",
+      tags: typeof newPost.tags === 'string' ? newPost.tags.split(',').map(tag => tag.trim()) : newPost.tags
+    };
+    createPostMutation.mutate(postData);
   };
 
   const deletePostMutation = useMutation({
@@ -175,6 +181,38 @@ export default function AdminBlog() {
       });
     },
   });
+
+  const editPostMutation = useMutation({
+    mutationFn: async ({ id, postData }: { id: string; postData: any }) => {
+      return await apiRequest(`/api/blog/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(postData),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/blog"] });
+      toast({ title: "Post actualizado correctamente" });
+      setEditingPost(null);
+    },
+    onError: () => {
+      toast({ 
+        variant: "destructive",
+        title: "Error al actualizar el post",
+        description: "No se pudo actualizar el post"
+      });
+    },
+  });
+
+  const handleUpdatePost = () => {
+    if (!editingPost) return;
+    
+    const postData = {
+      ...editingPost,
+      isPublished: editingPost.status === "published",
+      tags: typeof editingPost.tags === 'string' ? editingPost.tags.split(',').map(tag => tag.trim()) : editingPost.tags
+    };
+    editPostMutation.mutate({ id: editingPost.id, postData });
+  };
 
   const handleDeletePost = (id: string) => {
     if (confirm("¿Estás seguro de que quieres eliminar este post?")) {
@@ -339,8 +377,8 @@ export default function AdminBlog() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusColor(post.status) as any} className="capitalize">
-                        {post.status}
+                      <Badge variant={getStatusColor(post.isPublished ? 'published' : 'draft') as any} className="capitalize">
+                        {post.isPublished ? 'Publicado' : 'Borrador'}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -353,14 +391,14 @@ export default function AdminBlog() {
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {post.tags.slice(0, 2).map(tag => (
+                        {(Array.isArray(post.tags) ? post.tags : []).slice(0, 2).map(tag => (
                           <Badge key={tag} variant="outline" className="text-xs">
                             {tag}
                           </Badge>
                         ))}
-                        {post.tags.length > 2 && (
+                        {(Array.isArray(post.tags) ? post.tags : []).length > 2 && (
                           <Badge variant="outline" className="text-xs">
-                            +{post.tags.length - 2}
+                            +{(Array.isArray(post.tags) ? post.tags : []).length - 2}
                           </Badge>
                         )}
                       </div>
@@ -377,7 +415,9 @@ export default function AdminBlog() {
                             <Edit className="mr-2 h-4 w-4" />
                             Editar
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => window.open(`/blog/${post.slug}`, '_blank')}
+                          >
                             <Eye className="mr-2 h-4 w-4" />
                             Ver
                           </DropdownMenuItem>
@@ -505,10 +545,126 @@ export default function AdminBlog() {
               <Button type="button" variant="outline" onClick={() => setShowCreateDialog(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleCreatePost}>
-                Crear Post
+              <Button onClick={handleCreatePost} disabled={createPostMutation.isPending}>
+                {createPostMutation.isPending ? "Creando..." : "Crear Post"}
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Post Dialog */}
+        <Dialog open={!!editingPost} onOpenChange={() => setEditingPost(null)}>
+          <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Editar Post</DialogTitle>
+              <DialogDescription>
+                Modifica el contenido del post
+              </DialogDescription>
+            </DialogHeader>
+            
+            {editingPost && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-title">Título</Label>
+                    <Input
+                      id="edit-title"
+                      value={editingPost.title}
+                      onChange={(e) => {
+                        const title = e.target.value;
+                        setEditingPost({
+                          ...editingPost,
+                          title,
+                          slug: generateSlug(title)
+                        });
+                      }}
+                      placeholder="Título del post"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-slug">Slug (URL)</Label>
+                    <Input
+                      id="edit-slug"
+                      value={editingPost.slug}
+                      onChange={(e) => setEditingPost({...editingPost, slug: e.target.value})}
+                      placeholder="url-del-post"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="edit-excerpt">Extracto</Label>
+                  <Textarea
+                    id="edit-excerpt"
+                    value={editingPost.excerpt || ''}
+                    onChange={(e) => setEditingPost({...editingPost, excerpt: e.target.value})}
+                    placeholder="Breve descripción del post..."
+                    rows={2}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="edit-content">Contenido</Label>
+                  <Textarea
+                    id="edit-content"
+                    value={editingPost.content}
+                    onChange={(e) => setEditingPost({...editingPost, content: e.target.value})}
+                    placeholder="Contenido completo del post..."
+                    rows={10}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-status">Estado</Label>
+                    <Select 
+                      value={editingPost.isPublished ? "published" : "draft"} 
+                      onValueChange={(value) => setEditingPost({
+                        ...editingPost, 
+                        status: value,
+                        isPublished: value === "published"
+                      })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Borrador</SelectItem>
+                        <SelectItem value="published">Publicado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-featuredImage">Imagen Destacada (URL)</Label>
+                    <Input
+                      id="edit-featuredImage"
+                      value={editingPost.featuredImage || ''}
+                      onChange={(e) => setEditingPost({...editingPost, featuredImage: e.target.value})}
+                      placeholder="https://ejemplo.com/imagen.jpg"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="edit-tags">Tags (separados por comas)</Label>
+                  <Input
+                    id="edit-tags"
+                    value={Array.isArray(editingPost.tags) ? editingPost.tags.join(', ') : editingPost.tags || ''}
+                    onChange={(e) => setEditingPost({...editingPost, tags: e.target.value})}
+                    placeholder="tecnología, noticias, tutorial"
+                  />
+                </div>
+
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setEditingPost(null)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={handleUpdatePost} disabled={editPostMutation.isPending}>
+                    {editPostMutation.isPending ? "Actualizando..." : "Actualizar Post"}
+                  </Button>
+                </DialogFooter>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>

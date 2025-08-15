@@ -131,10 +131,10 @@ export default function AdminTestimonials() {
             <h1 className="text-2xl font-bold text-gray-900">Gestión de Testimonios</h1>
             <p className="text-gray-600 mt-1">Administra los testimonios y reseñas de tus clientes</p>
           </div>
-          <Button>
+          {/* <Button>
             <Plus className="mr-2 h-4 w-4" />
             Agregar Testimonial
-          </Button>
+          </Button> */}
         </div>
 
         {/* Stats Cards */}
