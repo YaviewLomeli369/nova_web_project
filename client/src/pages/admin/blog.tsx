@@ -397,32 +397,32 @@ export default function AdminBlog() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="min-w-[800px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[200px]">Título</TableHead>
-                    <TableHead className="min-w-[100px]">Autor</TableHead>
-                    <TableHead className="min-w-[100px]">Estado</TableHead>
-                    <TableHead className="min-w-[120px]">Fecha</TableHead>
-                    <TableHead className="min-w-[150px]">Tags</TableHead>
-                    <TableHead className="min-w-[100px]">Acciones</TableHead>
+                    <TableHead className="w-[240px]">Título</TableHead>
+                    <TableHead className="w-[100px]">Autor</TableHead>
+                    <TableHead className="w-[110px]">Estado</TableHead>
+                    <TableHead className="w-[120px]">Fecha</TableHead>
+                    <TableHead className="w-[140px]">Tags</TableHead>
+                    <TableHead className="w-[90px]">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredPosts.map((post) => (
                     <TableRow key={post.id}>
                     <TableCell>
-                      <div>
-                        <div className="font-medium">{post.title}</div>
-                        <div className="text-sm text-gray-500 max-w-md truncate">
+                      <div className="max-w-xs">
+                        <div className="font-medium truncate">{post.title}</div>
+                        <div className="text-sm text-gray-500 truncate">
                           {post.excerpt}
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <User className="h-4 w-4 text-gray-400" />
-                        <span>Admin</span>
+                      <div className="flex items-center space-x-2 max-w-20">
+                        <User className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                        <span className="truncate">Admin</span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -435,17 +435,17 @@ export default function AdminBlog() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center space-x-1">
-                        <Calendar className="h-4 w-4 text-gray-400" />
-                        <span className="text-sm">
+                      <div className="flex items-center space-x-1 max-w-24">
+                        <Calendar className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                        <span className="text-sm whitespace-nowrap">
                           {new Date(post.createdAt).toLocaleDateString()}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1 max-w-32">
                         {(Array.isArray(post.tags) ? post.tags : []).slice(0, 2).map(tag => (
-                          <Badge key={tag} variant="outline" className="text-xs">
+                          <Badge key={tag} variant="outline" className="text-xs truncate max-w-16">
                             {tag}
                           </Badge>
                         ))}
