@@ -62,7 +62,13 @@ export default function Reservations() {
 
   const createReservationMutation = useMutation({
     mutationFn: async (data: InsertReservation) => {
-      return await apiRequest("POST", "/api/reservations", data);
+      const response = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error("Failed to create reservation");
+      return response.json();
     },
     onSuccess: () => {
       toast({ 
@@ -104,7 +110,7 @@ export default function Reservations() {
 
     const reservationData = {
       ...formData,
-      date: new Date(formData.date).toISOString(),
+      date: new Date(formData.date),
     };
 
     createReservationMutation.mutate(reservationData);
@@ -222,7 +228,7 @@ export default function Reservations() {
                           <SelectValue placeholder="Seleccione un servicio" />
                         </SelectTrigger>
                         <SelectContent>
-                          {reservationSettings?.allowedServices?.map((service: string) => (
+                          {(reservationSettings?.allowedServices as string[] || []).map((service: string) => (
                             <SelectItem key={service} value={service}>{service}</SelectItem>
                           ))}
                         </SelectContent>
@@ -340,7 +346,7 @@ export default function Reservations() {
                   <div>
                     <h4 className="font-medium mb-2">Servicios disponibles:</h4>
                     <div className="flex flex-wrap gap-1">
-                      {reservationSettings.allowedServices?.map((service: string) => (
+                      {(reservationSettings.allowedServices as string[] || []).map((service: string) => (
                         <Badge key={service} variant="outline">{service}</Badge>
                       ))}
                     </div>
