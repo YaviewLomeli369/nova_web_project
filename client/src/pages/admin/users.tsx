@@ -71,12 +71,22 @@ export default function AdminUsers() {
 
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<UserType> }) => {
-      return await apiRequest("PUT", `/api/users/${id}`, data);
+      return await apiRequest(`/api/users/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       setEditingUser(null);
       toast({ title: "Usuario actualizado correctamente" });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Error al actualizar usuario", 
+        description: error.message,
+        variant: "destructive" 
+      });
     },
   });
 
@@ -142,6 +152,13 @@ export default function AdminUsers() {
     updateUserMutation.mutate({
       id: editingUser.id,
       data: editFormData,
+    });
+  };
+
+  const handleToggleUserStatus = (userId: string, currentStatus: boolean) => {
+    updateUserMutation.mutate({
+      id: userId,
+      data: { isActive: !currentStatus },
     });
   };
 
@@ -338,10 +355,7 @@ export default function AdminUsers() {
                           )}
                           {user.role !== "superuser" && user.id !== currentUser?.id && (
                             <DropdownMenuItem
-                              onClick={() => updateUserMutation.mutate({
-                                id: user.id,
-                                data: { isActive: !user.isActive }
-                              })}
+                              onClick={() => handleToggleUserStatus(user.id, user.isActive)}
                             >
                               {user.isActive ? (
                                 <>
