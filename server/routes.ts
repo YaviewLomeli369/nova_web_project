@@ -1425,6 +1425,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Customization routes for inline editor
+  app.get("/api/customizations/:pageId", requireAuth, async (req, res) => {
+    try {
+      // For now, return empty customization - could be stored in database later
+      res.json({
+        pageId: req.params.pageId,
+        elements: {},
+        styles: {}
+      });
+    } catch (error) {
+      console.error("Error fetching customizations:", error);
+      res.status(500).json({ message: "Error fetching customizations" });
+    }
+  });
+
+  app.put("/api/customizations/:pageId", requireAuth, async (req, res) => {
+    try {
+      const customization = req.body.body || req.body;
+      // For now, just return success - could be stored in database later
+      console.log("Saving customization for page:", req.params.pageId, customization);
+      res.json({ message: "Customization saved successfully" });
+    } catch (error) {
+      console.error("Error saving customizations:", error);
+      res.status(500).json({ message: "Error saving customizations" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -46,12 +46,26 @@ export default function Home() {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="bg-primary text-white py-20">
+      <section 
+        className="bg-primary text-white py-20"
+        data-editable="color"
+        data-label="Color de Fondo Hero"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-6xl font-bold mb-6" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
+          <h1 
+            className="text-4xl md:text-6xl font-bold mb-6" 
+            style={{ fontFamily: appearance.fontFamily || 'inherit' }}
+            data-editable="text"
+            data-label="Título Principal"
+          >
             {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema Modular"}
           </h1>
-          <p className="text-xl md:text-2xl mb-8 text-blue-100" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
+          <p 
+            className="text-xl md:text-2xl mb-8 text-blue-100" 
+            style={{ fontFamily: appearance.fontFamily || 'inherit' }}
+            data-editable="text"
+            data-label="Subtítulo"
+          >
             {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
           </p>
           <div className="space-x-4">
@@ -71,11 +85,19 @@ export default function Home() {
           <div className="grid gap-12">
             {sections?.filter(s => s.isActive).map((section) => (
               <div key={section.id} className="text-center">
-                <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                <h2 
+                  className="text-3xl font-bold text-gray-900 mb-4"
+                  data-editable="text"
+                  data-label={`Título de Sección: ${section.title}`}
+                >
                   {section.title}
                 </h2>
                 {section.content && (
-                  <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+                  <p 
+                    className="text-lg text-gray-600 max-w-3xl mx-auto"
+                    data-editable="text"
+                    data-label={`Contenido de Sección: ${section.title}`}
+                  >
                     {section.content}
                   </p>
                 )}
@@ -90,10 +112,18 @@ export default function Home() {
         <section className="py-16 bg-gray-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              <h2 
+                className="text-3xl font-bold text-gray-900 mb-4"
+                data-editable="text"
+                data-label="Título de Testimonios"
+              >
                 Lo que dicen nuestros clientes
               </h2>
-              <p className="text-lg text-gray-600">
+              <p 
+                className="text-lg text-gray-600"
+                data-editable="text"
+                data-label="Subtítulo de Testimonios"
+              >
                 Testimonios de quienes confían en nosotros
               </p>
             </div>

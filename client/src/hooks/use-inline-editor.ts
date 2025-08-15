@@ -39,7 +39,9 @@ export function useInlineEditor() {
   // Save customization mutation
   const saveCustomizationMutation = useMutation({
     mutationFn: async (customization: PageCustomization) => {
-      return apiRequest('PUT', `/api/customizations/${customization.pageId}`, customization);
+      return apiRequest('PUT', `/api/customizations/${customization.pageId}`, {
+        body: customization
+      });
     },
     onSuccess: () => {
       toast({
@@ -137,7 +139,9 @@ export function useInlineEditor() {
       // Add click handler to element
       el.addEventListener('click', (e) => {
         e.stopPropagation();
-        const elementId = `${el.getAttribute('data-editable')}-${Array.from(el.parentNode?.children || []).indexOf(el as Element)}`;
+        const parent = el.parentNode as Element;
+        const siblings = parent ? Array.from(parent.children) : [];
+        const elementId = `${el.getAttribute('data-editable')}-${siblings.indexOf(el as Element)}`;
         setActiveElement(elementId);
       });
     });
