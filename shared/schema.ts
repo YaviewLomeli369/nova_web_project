@@ -432,6 +432,8 @@ export const insertShipmentSchema = createInsertSchema(shipments).omit({
 export const insertReservationSchema = createInsertSchema(reservations).omit({
   id: true,
   createdAt: true,
+}).extend({
+  date: z.coerce.date(), // Allow string to date conversion
 });
 
 export const insertReservationSettingsSchema = createInsertSchema(reservationSettings).omit({

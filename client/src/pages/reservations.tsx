@@ -109,8 +109,14 @@ export default function Reservations() {
     }
 
     const reservationData = {
-      ...formData,
-      date: new Date(formData.date),
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone || null,
+      service: formData.service || null,
+      timeSlot: formData.timeSlot,
+      notes: formData.notes || null,
+      date: formData.date,
+      status: "pending",
     };
 
     createReservationMutation.mutate(reservationData);

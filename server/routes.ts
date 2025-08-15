@@ -506,6 +506,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Public endpoint for creating reservations with availability checking
   app.post("/api/reservations", async (req, res) => {
     try {
+      console.log("Received reservation data:", JSON.stringify(req.body, null, 2));
+      
       const reservationData = insertReservationSchema.parse(req.body);
       
       // Validate that the requested time slot is available
