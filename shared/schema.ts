@@ -89,21 +89,171 @@ export const products = pgTable("products", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   description: text("description"),
+  shortDescription: text("short_description"),
   price: integer("price").notNull(), // in cents
+  comparePrice: integer("compare_price"), // original price for discounts
   categoryId: varchar("category_id").references(() => productCategories.id),
   stock: integer("stock").default(0),
+  lowStockThreshold: integer("low_stock_threshold").default(5),
+  sku: text("sku").unique(),
+  weight: integer("weight"), // in grams
+  dimensions: jsonb("dimensions"), // {length, width, height}
   isActive: boolean("is_active").default(true),
+  isFeatured: boolean("is_featured").default(false),
   images: jsonb("images"),
+  variants: jsonb("variants"), // {size, color, etc.}
+  tags: jsonb("tags"),
+  seoTitle: text("seo_title"),
+  seoDescription: text("seo_description"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Product Variants
+export const productVariants = pgTable("product_variants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  productId: varchar("product_id").references(() => products.id),
+  name: text("name").notNull(), // e.g., "Size", "Color"
+  value: text("value").notNull(), // e.g., "Large", "Red"
+  price: integer("price"), // additional price
+  sku: text("sku"),
+  stock: integer("stock").default(0),
+  isActive: boolean("is_active").default(true),
+});
+
+// Inventory Movements
+export const inventoryMovements = pgTable("inventory_movements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  productId: varchar("product_id").references(() => products.id),
+  variantId: varchar("variant_id").references(() => productVariants.id),
+  type: text("type").notNull(), // "in", "out", "adjustment"
+  quantity: integer("quantity").notNull(),
+  reason: text("reason"), // "sale", "restock", "damage", "adjustment"
+  notes: text("notes"),
+  orderId: varchar("order_id"), // if related to an order
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdBy: varchar("created_by").references(() => users.id),
+});
+
+// Shopping Cart
+export const cartItems = pgTable("cart_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  sessionId: text("session_id"), // for anonymous users
+  productId: varchar("product_id").references(() => products.id),
+  variantId: varchar("variant_id").references(() => productVariants.id),
+  quantity: integer("quantity").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 // Orders
 export const orders = pgTable("orders", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderNumber: text("order_number").notNull().unique(),
   userId: varchar("user_id").references(() => users.id),
+  guestEmail: text("guest_email"), // for guest checkouts
   items: jsonb("items").notNull(),
+  subtotal: integer("subtotal").notNull(), // in cents
+  tax: integer("tax").default(0), // in cents
+  shipping: integer("shipping").default(0), // in cents
+  discount: integer("discount").default(0), // in cents
   total: integer("total").notNull(), // in cents
-  status: text("status").default("pending"), // pending, processing, shipped, delivered, cancelled
+  currency: text("currency").default("USD"),
+  status: text("status").default("pending"), // pending, confirmed, processing, shipped, delivered, cancelled, refunded
+  paymentStatus: text("payment_status").default("pending"), // pending, paid, failed, refunded
+  paymentMethod: text("payment_method"),
+  paymentId: text("payment_id"), // from payment processor
+  shippingAddress: jsonb("shipping_address"),
+  billingAddress: jsonb("billing_address"),
+  shippingMethod: text("shipping_method"),
+  trackingNumber: text("tracking_number"),
+  notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Order Items
+export const orderItems = pgTable("order_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderId: varchar("order_id").references(() => orders.id),
+  productId: varchar("product_id").references(() => products.id),
+  variantId: varchar("variant_id").references(() => productVariants.id),
+  productName: text("product_name").notNull(), // snapshot at time of order
+  variantName: text("variant_name"),
+  quantity: integer("quantity").notNull(),
+  unitPrice: integer("unit_price").notNull(), // in cents
+  totalPrice: integer("total_price").notNull(), // in cents
+});
+
+// Customers (extends users for e-commerce specific data)
+export const customers = pgTable("customers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  phone: text("phone"),
+  dateOfBirth: timestamp("date_of_birth"),
+  defaultShippingAddress: jsonb("default_shipping_address"),
+  defaultBillingAddress: jsonb("default_billing_address"),
+  totalOrders: integer("total_orders").default(0),
+  totalSpent: integer("total_spent").default(0), // in cents
+  averageOrderValue: integer("average_order_value").default(0),
+  lastOrderDate: timestamp("last_order_date"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Customer Addresses
+export const customerAddresses = pgTable("customer_addresses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  customerId: varchar("customer_id").references(() => customers.id),
+  type: text("type").notNull(), // "shipping", "billing"
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  company: text("company"),
+  address1: text("address_1").notNull(),
+  address2: text("address_2"),
+  city: text("city").notNull(),
+  state: text("state").notNull(),
+  zipCode: text("zip_code").notNull(),
+  country: text("country").notNull().default("US"),
+  phone: text("phone"),
+  isDefault: boolean("is_default").default(false),
+});
+
+// Payments
+export const payments = pgTable("payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderId: varchar("order_id").references(() => orders.id),
+  amount: integer("amount").notNull(), // in cents
+  currency: text("currency").default("USD"),
+  status: text("status").default("pending"), // pending, completed, failed, refunded
+  method: text("method").notNull(), // credit_card, paypal, stripe, etc.
+  transactionId: text("transaction_id"),
+  gatewayResponse: jsonb("gateway_response"),
+  refundedAmount: integer("refunded_amount").default(0),
+  refundReason: text("refund_reason"),
+  processedAt: timestamp("processed_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Shipping
+export const shipments = pgTable("shipments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderId: varchar("order_id").references(() => orders.id),
+  trackingNumber: text("tracking_number"),
+  carrier: text("carrier"), // UPS, FedEx, USPS, etc.
+  service: text("service"), // Ground, Express, etc.
+  status: text("status").default("pending"), // pending, shipped, in_transit, delivered, exception
+  shippedAt: timestamp("shipped_at"),
+  estimatedDelivery: timestamp("estimated_delivery"),
+  deliveredAt: timestamp("delivered_at"),
+  shippingCost: integer("shipping_cost"), // in cents
+  weight: integer("weight"), // in grams
+  dimensions: jsonb("dimensions"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 // Reservations/Appointments
@@ -173,11 +323,54 @@ export const insertProductCategorySchema = createInsertSchema(productCategories)
 
 export const insertProductSchema = createInsertSchema(products).omit({
   id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertProductVariantSchema = createInsertSchema(productVariants).omit({
+  id: true,
+});
+
+export const insertInventoryMovementSchema = createInsertSchema(inventoryMovements).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCartItemSchema = createInsertSchema(cartItems).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export const insertOrderSchema = createInsertSchema(orders).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
+});
+
+export const insertOrderItemSchema = createInsertSchema(orderItems).omit({
+  id: true,
+});
+
+export const insertCustomerSchema = createInsertSchema(customers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCustomerAddressSchema = createInsertSchema(customerAddresses).omit({
+  id: true,
+});
+
+export const insertPaymentSchema = createInsertSchema(payments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertShipmentSchema = createInsertSchema(shipments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 export const insertReservationSchema = createInsertSchema(reservations).omit({
@@ -208,8 +401,24 @@ export type ProductCategory = typeof productCategories.$inferSelect;
 export type InsertProductCategory = z.infer<typeof insertProductCategorySchema>;
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type ProductVariant = typeof productVariants.$inferSelect;
+export type InsertProductVariant = z.infer<typeof insertProductVariantSchema>;
+export type InventoryMovement = typeof inventoryMovements.$inferSelect;
+export type InsertInventoryMovement = z.infer<typeof insertInventoryMovementSchema>;
+export type CartItem = typeof cartItems.$inferSelect;
+export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
+export type Customer = typeof customers.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type CustomerAddress = typeof customerAddresses.$inferSelect;
+export type InsertCustomerAddress = z.infer<typeof insertCustomerAddressSchema>;
+export type Payment = typeof payments.$inferSelect;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type Shipment = typeof shipments.$inferSelect;
+export type InsertShipment = z.infer<typeof insertShipmentSchema>;
 export type Reservation = typeof reservations.$inferSelect;
 export type InsertReservation = z.infer<typeof insertReservationSchema>;
 export type Section = typeof sections.$inferSelect;

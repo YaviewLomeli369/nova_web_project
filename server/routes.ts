@@ -11,9 +11,17 @@ import {
   insertContactInfoSchema,
   insertProductCategorySchema,
   insertProductSchema,
+  insertProductVariantSchema,
+  insertInventoryMovementSchema,
+  insertCartItemSchema,
   insertOrderSchema,
+  insertOrderItemSchema,
+  insertCustomerSchema,
+  insertCustomerAddressSchema,
+  insertPaymentSchema,
+  insertShipmentSchema,
   insertReservationSchema,
-  insertSectionSchema,
+  insertSectionSchema
 } from "@shared/schema";
 
 // Simple session management for demo
@@ -35,7 +43,7 @@ function requireAuth(req: any, res: any, next: any) {
   if (!sessionId || !sessions.has(sessionId)) {
     return res.status(401).json({ message: "Authentication required" });
   }
-  req.userId = sessions.get(sessionId);
+  (req as any).userId = sessions.get(sessionId);
   next();
 }
 
@@ -536,7 +544,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const postData = {
         ...req.body,
-        authorId: req.userId,
+        authorId: (req as any).userId,
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -567,6 +575,528 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ message: "Blog post not found" });
     }
     res.json({ message: "Blog post deleted successfully" });
+  });
+
+  // =================== STORE API ROUTES ===================
+
+  // Product Categories
+  app.get("/api/store/categories", async (req, res) => {
+    const categories = await storage.getAllProductCategories();
+    res.json(categories);
+  });
+
+  app.post("/api/store/categories", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const categoryData = insertProductCategorySchema.parse(req.body);
+      const category = await storage.createProductCategory(categoryData);
+      res.json(category);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/categories/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedCategory = await storage.updateProductCategory(id, req.body);
+      if (!updatedCategory) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(updatedCategory);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.delete("/api/store/categories/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    const { id } = req.params;
+    const deleted = await storage.deleteProductCategory(id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Category not found" });
+    }
+    res.json({ message: "Category deleted successfully" });
+  });
+
+  // Products
+  app.get("/api/store/products", async (req, res) => {
+    const { category, featured, active } = req.query;
+    
+    let products;
+    if (category) {
+      products = await storage.getProductsByCategory(category as string);
+    } else if (featured === 'true') {
+      products = await storage.getFeaturedProducts();
+    } else if (active === 'true') {
+      products = await storage.getActiveProducts();
+    } else {
+      products = await storage.getAllProducts();
+    }
+    
+    res.json(products);
+  });
+
+  app.get("/api/store/products/:id", async (req, res) => {
+    const { id } = req.params;
+    const product = await storage.getProduct(id);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+    res.json(product);
+  });
+
+  app.post("/api/store/products", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const productData = insertProductSchema.parse(req.body);
+      const product = await storage.createProduct(productData);
+      res.json(product);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/products/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedProduct = await storage.updateProduct(id, req.body);
+      if (!updatedProduct) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(updatedProduct);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.delete("/api/store/products/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    const { id } = req.params;
+    const deleted = await storage.deleteProduct(id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+    res.json({ message: "Product deleted successfully" });
+  });
+
+  // Product Variants
+  app.get("/api/store/products/:productId/variants", async (req, res) => {
+    const { productId } = req.params;
+    const variants = await storage.getProductVariants(productId);
+    res.json(variants);
+  });
+
+  app.post("/api/store/products/:productId/variants", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const variantData = insertProductVariantSchema.parse({ ...req.body, productId });
+      const variant = await storage.createProductVariant(variantData);
+      res.json(variant);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/variants/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedVariant = await storage.updateProductVariant(id, req.body);
+      if (!updatedVariant) {
+        return res.status(404).json({ message: "Variant not found" });
+      }
+      res.json(updatedVariant);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.delete("/api/store/variants/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    const { id } = req.params;
+    const deleted = await storage.deleteProductVariant(id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Variant not found" });
+    }
+    res.json({ message: "Variant deleted successfully" });
+  });
+
+  // Inventory
+  app.get("/api/store/inventory", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const { productId } = req.query;
+    const movements = await storage.getInventoryMovements(productId as string);
+    res.json(movements);
+  });
+
+  app.post("/api/store/inventory", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const movementData = insertInventoryMovementSchema.parse({
+        ...req.body,
+        createdBy: (req as any).userId
+      });
+      const movement = await storage.createInventoryMovement(movementData);
+      
+      // Update product stock if it's a stock adjustment
+      if (req.body.type === 'adjustment' && req.body.productId) {
+        const product = await storage.getProduct(req.body.productId);
+        if (product) {
+          const newStock = product.stock + req.body.quantity;
+          await storage.updateProductStock(req.body.productId, Math.max(0, newStock));
+        }
+      }
+      
+      res.json(movement);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.get("/api/store/inventory/low-stock", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const products = await storage.getLowStockProducts();
+    res.json(products);
+  });
+
+  // Shopping Cart
+  app.get("/api/store/cart", async (req, res) => {
+    const { userId, sessionId } = req.query;
+    const items = await storage.getCartItems(userId as string, sessionId as string);
+    res.json(items);
+  });
+
+  app.post("/api/store/cart", async (req, res) => {
+    try {
+      const cartData = insertCartItemSchema.parse(req.body);
+      const item = await storage.addToCart(cartData);
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/cart/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { quantity } = req.body;
+      const updatedItem = await storage.updateCartItem(id, quantity);
+      if (!updatedItem) {
+        return res.status(404).json({ message: "Cart item not found" });
+      }
+      res.json(updatedItem);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.delete("/api/store/cart/:id", async (req, res) => {
+    const { id } = req.params;
+    const deleted = await storage.removeFromCart(id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Cart item not found" });
+    }
+    res.json({ message: "Item removed from cart" });
+  });
+
+  app.delete("/api/store/cart", async (req, res) => {
+    const { userId, sessionId } = req.query;
+    const cleared = await storage.clearCart(userId as string, sessionId as string);
+    if (!cleared) {
+      return res.status(400).json({ message: "Failed to clear cart" });
+    }
+    res.json({ message: "Cart cleared successfully" });
+  });
+
+  // Orders
+  app.get("/api/store/orders", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const orders = await storage.getAllOrders();
+    res.json(orders);
+  });
+
+  app.get("/api/store/orders/user/:userId", requireAuth, async (req, res) => {
+    const { userId } = req.params;
+    
+    // Users can only access their own orders, admins can access any
+    const currentUser = await storage.getUser((req as any).userId);
+    if (currentUser?.role === 'cliente' && userId !== (req as any).userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    const orders = await storage.getUserOrders(userId);
+    res.json(orders);
+  });
+
+  app.get("/api/store/orders/:id", requireAuth, async (req, res) => {
+    const { id } = req.params;
+    const order = await storage.getOrder(id);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+    
+    // Users can only access their own orders
+    const currentUser = await storage.getUser((req as any).userId);
+    if (currentUser?.role === 'cliente' && order.userId !== (req as any).userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    res.json(order);
+  });
+
+  app.post("/api/store/orders", async (req, res) => {
+    try {
+      const orderData = insertOrderSchema.parse(req.body);
+      const order = await storage.createOrder(orderData);
+      
+      // Create order items if provided
+      if (req.body.orderItems && Array.isArray(req.body.orderItems)) {
+        for (const itemData of req.body.orderItems) {
+          await storage.createOrderItem({
+            ...itemData,
+            orderId: order.id
+          });
+        }
+      }
+      
+      res.json(order);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/orders/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedOrder = await storage.updateOrder(id, req.body);
+      if (!updatedOrder) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.json(updatedOrder);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/orders/:id/status", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      const updatedOrder = await storage.updateOrderStatus(id, status);
+      if (!updatedOrder) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.json(updatedOrder);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Order Items
+  app.get("/api/store/orders/:orderId/items", requireAuth, async (req, res) => {
+    const { orderId } = req.params;
+    
+    // Verify user has access to this order
+    const order = await storage.getOrder(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+    
+    const currentUser = await storage.getUser((req as any).userId);
+    if (currentUser?.role === 'cliente' && order.userId !== (req as any).userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    const items = await storage.getOrderItems(orderId);
+    res.json(items);
+  });
+
+  // Customers
+  app.get("/api/store/customers", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const customers = await storage.getAllCustomers();
+    res.json(customers);
+  });
+
+  app.get("/api/store/customers/:id", requireAuth, async (req, res) => {
+    const { id } = req.params;
+    const customer = await storage.getCustomer(id);
+    if (!customer) {
+      return res.status(404).json({ message: "Customer not found" });
+    }
+    
+    // Users can only access their own customer data
+    const currentUser = await storage.getUser((req as any).userId);
+    if (currentUser?.role === 'cliente' && customer.userId !== (req as any).userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    res.json(customer);
+  });
+
+  app.post("/api/store/customers", requireAuth, async (req, res) => {
+    try {
+      const customerData = insertCustomerSchema.parse({
+        ...req.body,
+        userId: (req as any).userId
+      });
+      const customer = await storage.createCustomer(customerData);
+      res.json(customer);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/customers/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const customer = await storage.getCustomer(id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      
+      // Users can only update their own customer data
+      const currentUser = await storage.getUser((req as any).userId);
+      if (currentUser?.role === 'cliente' && customer.userId !== (req as any).userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const updatedCustomer = await storage.updateCustomer(id, req.body);
+      res.json(updatedCustomer);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Customer Addresses
+  app.get("/api/store/customers/:customerId/addresses", requireAuth, async (req, res) => {
+    const { customerId } = req.params;
+    
+    // Verify user has access to this customer
+    const customer = await storage.getCustomer(customerId);
+    if (!customer) {
+      return res.status(404).json({ message: "Customer not found" });
+    }
+    
+    const currentUser = await storage.getUser((req as any).userId);
+    if (currentUser?.role === 'cliente' && customer.userId !== (req as any).userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    const addresses = await storage.getCustomerAddresses(customerId);
+    res.json(addresses);
+  });
+
+  app.post("/api/store/customers/:customerId/addresses", requireAuth, async (req, res) => {
+    try {
+      const { customerId } = req.params;
+      
+      // Verify user has access to this customer
+      const customer = await storage.getCustomer(customerId);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      
+      const currentUser = await storage.getUser((req as any).userId);
+      if (currentUser?.role === 'cliente' && customer.userId !== (req as any).userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      const addressData = insertCustomerAddressSchema.parse({
+        ...req.body,
+        customerId
+      });
+      const address = await storage.createCustomerAddress(addressData);
+      res.json(address);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Payments
+  app.get("/api/store/orders/:orderId/payments", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const { orderId } = req.params;
+    const payments = await storage.getOrderPayments(orderId);
+    res.json(payments);
+  });
+
+  app.post("/api/store/payments", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const paymentData = insertPaymentSchema.parse(req.body);
+      const payment = await storage.createPayment(paymentData);
+      res.json(payment);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Shipments
+  app.get("/api/store/orders/:orderId/shipments", requireAuth, async (req, res) => {
+    const { orderId } = req.params;
+    
+    // Verify user has access to this order
+    const order = await storage.getOrder(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+    
+    const currentUser = await storage.getUser((req as any).userId);
+    if (currentUser?.role === 'cliente' && order.userId !== (req as any).userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    const shipments = await storage.getOrderShipments(orderId);
+    res.json(shipments);
+  });
+
+  app.post("/api/store/shipments", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const shipmentData = insertShipmentSchema.parse(req.body);
+      const shipment = await storage.createShipment(shipmentData);
+      res.json(shipment);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/store/shipments/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedShipment = await storage.updateShipment(id, req.body);
+      if (!updatedShipment) {
+        return res.status(404).json({ message: "Shipment not found" });
+      }
+      res.json(updatedShipment);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Store Analytics and Stats (Admin only)
+  app.get("/api/store/stats", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const [
+        totalProducts,
+        activeProducts,
+        totalOrders,
+        pendingOrders,
+        totalCustomers,
+        lowStockProducts
+      ] = await Promise.all([
+        storage.getAllProducts(),
+        storage.getActiveProducts(),
+        storage.getAllOrders(),
+        storage.getAllOrders().then(orders => orders.filter(o => o.status === 'pending')),
+        storage.getAllCustomers(),
+        storage.getLowStockProducts()
+      ]);
+
+      const stats = {
+        totalProducts: totalProducts.length,
+        activeProducts: activeProducts.length,
+        totalOrders: totalOrders.length,
+        pendingOrders: pendingOrders.length,
+        totalCustomers: totalCustomers.length,
+        lowStockProducts: lowStockProducts.length,
+        totalRevenue: totalOrders.reduce((sum, order) => sum + order.total, 0),
+        averageOrderValue: totalOrders.length > 0 ? 
+          totalOrders.reduce((sum, order) => sum + order.total, 0) / totalOrders.length : 0
+      };
+
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch store statistics" });
+    }
   });
 
   const httpServer = createServer(app);

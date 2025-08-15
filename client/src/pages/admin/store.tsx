@@ -1,82 +1,709 @@
-import { AdminLayout } from "@/components/layout/admin-layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Package, TrendingUp, Users } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  Package, 
+  ShoppingCart, 
+  Users, 
+  DollarSign, 
+  TrendingUp, 
+  AlertTriangle, 
+  Edit, 
+  Trash2, 
+  Plus,
+  Eye,
+  Settings
+} from "lucide-react";
 
 export default function AdminStore() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [showCategoryForm, setShowCategoryForm] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<any>(null);
+
+  // Fetch store statistics
+  const { data: stats } = useQuery({
+    queryKey: ["/api/store/stats"],
+  });
+
+  // Fetch products
+  const { data: products = [], isLoading: productsLoading } = useQuery({
+    queryKey: ["/api/store/products"],
+  });
+
+  // Fetch categories
+  const { data: categories = [] } = useQuery({
+    queryKey: ["/api/store/categories"],
+  });
+
+  // Fetch orders
+  const { data: orders = [] } = useQuery({
+    queryKey: ["/api/store/orders"],
+  });
+
+  // Fetch customers
+  const { data: customers = [] } = useQuery({
+    queryKey: ["/api/store/customers"],
+  });
+
+  // Product mutations
+  const createProductMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/store/products", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/store/stats"] });
+      setShowProductForm(false);
+      setSelectedProduct(null);
+      toast({ title: "Producto creado exitosamente" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al crear producto",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const updateProductMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => 
+      apiRequest("PUT", `/api/store/products/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
+      setShowProductForm(false);
+      setSelectedProduct(null);
+      toast({ title: "Producto actualizado exitosamente" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al actualizar producto",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const deleteProductMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/store/products/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/store/stats"] });
+      toast({ title: "Producto eliminado exitosamente" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al eliminar producto",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  // Category mutations
+  const createCategoryMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/store/categories", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/categories"] });
+      setShowCategoryForm(false);
+      setSelectedCategory(null);
+      toast({ title: "Categoría creada exitosamente" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al crear categoría",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const updateOrderMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => 
+      apiRequest("PUT", `/api/store/orders/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/orders"] });
+      toast({ title: "Pedido actualizado exitosamente" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al actualizar pedido",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleProductSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    const productData = {
+      name: formData.get("name"),
+      description: formData.get("description"),
+      shortDescription: formData.get("shortDescription"),
+      price: parseInt(formData.get("price") as string) * 100, // Convert to cents
+      comparePrice: formData.get("comparePrice") ? parseInt(formData.get("comparePrice") as string) * 100 : null,
+      categoryId: formData.get("categoryId"),
+      stock: parseInt(formData.get("stock") as string),
+      lowStockThreshold: parseInt(formData.get("lowStockThreshold") as string),
+      sku: formData.get("sku"),
+      weight: parseInt(formData.get("weight") as string),
+      isActive: formData.get("isActive") === "on",
+      isFeatured: formData.get("isFeatured") === "on",
+      tags: (formData.get("tags") as string)?.split(",").map(tag => tag.trim()),
+      seoTitle: formData.get("seoTitle"),
+      seoDescription: formData.get("seoDescription"),
+    };
+
+    if (selectedProduct) {
+      updateProductMutation.mutate({ id: selectedProduct.id, data: productData });
+    } else {
+      createProductMutation.mutate(productData);
+    }
+  };
+
+  const handleCategorySubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    const categoryData = {
+      name: formData.get("name"),
+      description: formData.get("description"),
+      isActive: formData.get("isActive") === "on",
+    };
+
+    createCategoryMutation.mutate(categoryData);
+  };
+
+  const formatPrice = (price: number) => {
+    return `$${(price / 100).toFixed(2)}`;
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      case 'processing': return 'bg-blue-100 text-blue-800';
+      case 'shipped': return 'bg-purple-100 text-purple-800';
+      case 'delivered': return 'bg-green-100 text-green-800';
+      case 'cancelled': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Gestión de Tienda</h1>
-            <p className="text-gray-600 mt-1">Administra productos, categorías y órdenes</p>
-          </div>
-        </div>
-
-        {/* Coming Soon Notice */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShoppingCart className="h-6 w-6 text-primary" />
-              Módulo de Tienda
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-center py-12">
-            <Package className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Módulo en Desarrollo
-            </h3>
-            <p className="text-gray-600 mb-6">
-              La gestión completa de la tienda estará disponible próximamente. 
-              Incluirá administración de productos, categorías, inventario, órdenes y más.
-            </p>
-            <div className="flex justify-center gap-4">
-              <Badge variant="outline" className="px-3 py-2">
-                <TrendingUp className="mr-2 h-4 w-4" />
-                Productos
-              </Badge>
-              <Badge variant="outline" className="px-3 py-2">
-                <Package className="mr-2 h-4 w-4" />
-                Inventario
-              </Badge>
-              <Badge variant="outline" className="px-3 py-2">
-                <Users className="mr-2 h-4 w-4" />
-                Órdenes
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Placeholder Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-2xl font-bold text-gray-300">--</div>
-              <div className="text-sm text-gray-600">Total Productos</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-2xl font-bold text-gray-300">--</div>
-              <div className="text-sm text-gray-600">Órdenes Pendientes</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-2xl font-bold text-gray-300">--</div>
-              <div className="text-sm text-gray-600">Ventas del Mes</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="text-2xl font-bold text-gray-300">--</div>
-              <div className="text-sm text-gray-600">Stock Bajo</div>
-            </CardContent>
-          </Card>
+    <div className="p-6 max-w-7xl mx-auto space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold">Gestión de Tienda</h1>
+        <div className="flex gap-2">
+          <Button onClick={() => setShowCategoryForm(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Nueva Categoría
+          </Button>
+          <Button onClick={() => setShowProductForm(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Nuevo Producto
+          </Button>
         </div>
       </div>
-    </AdminLayout>
+
+      {/* Statistics Dashboard */}
+      {stats && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Productos Totales</CardTitle>
+              <Package className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.totalProducts}</div>
+              <p className="text-xs text-muted-foreground">
+                {stats.activeProducts} activos
+              </p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pedidos</CardTitle>
+              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.totalOrders}</div>
+              <p className="text-xs text-muted-foreground">
+                {stats.pendingOrders} pendientes
+              </p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Clientes</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.totalCustomers}</div>
+              <p className="text-xs text-muted-foreground">
+                Registrados
+              </p>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Ingresos</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatPrice(stats.totalRevenue)}</div>
+              <p className="text-xs text-muted-foreground">
+                Promedio: {formatPrice(stats.averageOrderValue)}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <Tabs defaultValue="products" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="products">Productos</TabsTrigger>
+          <TabsTrigger value="orders">Pedidos</TabsTrigger>
+          <TabsTrigger value="customers">Clientes</TabsTrigger>
+          <TabsTrigger value="categories">Categorías</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="products" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Lista de Productos</CardTitle>
+              <CardDescription>
+                Gestiona tu inventario de productos
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {productsLoading ? (
+                <div className="text-center py-4">Cargando productos...</div>
+              ) : (
+                <div className="space-y-4">
+                  {products.map((product: any) => (
+                    <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold">{product.name}</h3>
+                          {product.isFeatured && <Badge>Destacado</Badge>}
+                          {!product.isActive && <Badge variant="secondary">Inactivo</Badge>}
+                          {product.stock <= product.lowStockThreshold && (
+                            <Badge variant="destructive">
+                              <AlertTriangle className="w-3 h-3 mr-1" />
+                              Stock Bajo
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{product.shortDescription}</p>
+                        <div className="flex items-center gap-4 mt-2 text-sm">
+                          <span className="font-medium">{formatPrice(product.price)}</span>
+                          <span>Stock: {product.stock}</span>
+                          <span>SKU: {product.sku}</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedProduct(product);
+                            setShowProductForm(true);
+                          }}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => deleteProductMutation.mutate(product.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="orders" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Pedidos</CardTitle>
+              <CardDescription>
+                Gestiona los pedidos de los clientes
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {orders.map((order: any) => (
+                  <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold">#{order.orderNumber}</h3>
+                        <Badge className={getStatusColor(order.status)}>
+                          {order.status}
+                        </Badge>
+                        <Badge variant={order.paymentStatus === 'paid' ? 'default' : 'destructive'}>
+                          {order.paymentStatus}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {order.guestEmail || 'Cliente registrado'}
+                      </p>
+                      <div className="flex items-center gap-4 mt-2 text-sm">
+                        <span className="font-medium">{formatPrice(order.total)}</span>
+                        <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Select
+                        value={order.status}
+                        onValueChange={(value) => 
+                          updateOrderMutation.mutate({ 
+                            id: order.id, 
+                            data: { status: value } 
+                          })
+                        }
+                      >
+                        <SelectTrigger className="w-[120px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pendiente</SelectItem>
+                          <SelectItem value="processing">Procesando</SelectItem>
+                          <SelectItem value="shipped">Enviado</SelectItem>
+                          <SelectItem value="delivered">Entregado</SelectItem>
+                          <SelectItem value="cancelled">Cancelado</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button variant="outline" size="sm">
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="customers" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Clientes</CardTitle>
+              <CardDescription>
+                Lista de clientes registrados
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {customers.map((customer: any) => (
+                  <div key={customer.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex-1">
+                      <h3 className="font-semibold">
+                        {customer.firstName} {customer.lastName}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">{customer.email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Registrado: {new Date(customer.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm">
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="categories" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Categorías</CardTitle>
+              <CardDescription>
+                Gestiona las categorías de productos
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {categories.map((category: any) => (
+                  <div key={category.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold">{category.name}</h3>
+                        {!category.isActive && <Badge variant="secondary">Inactiva</Badge>}
+                      </div>
+                      <p className="text-sm text-muted-foreground">{category.description}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm">
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Product Form Dialog */}
+      <Dialog open={showProductForm} onOpenChange={setShowProductForm}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedProduct ? "Editar Producto" : "Nuevo Producto"}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedProduct ? "Modifica los datos del producto" : "Crea un nuevo producto para tu tienda"}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleProductSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nombre *</Label>
+                <Input
+                  id="name"
+                  name="name"
+                  defaultValue={selectedProduct?.name}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sku">SKU *</Label>
+                <Input
+                  id="sku"
+                  name="sku"
+                  defaultValue={selectedProduct?.sku}
+                  required
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="shortDescription">Descripción Corta</Label>
+              <Input
+                id="shortDescription"
+                name="shortDescription"
+                defaultValue={selectedProduct?.shortDescription}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="description">Descripción</Label>
+              <Textarea
+                id="description"
+                name="description"
+                defaultValue={selectedProduct?.description}
+                rows={3}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="price">Precio *</Label>
+                <Input
+                  id="price"
+                  name="price"
+                  type="number"
+                  step="0.01"
+                  defaultValue={selectedProduct ? (selectedProduct.price / 100).toFixed(2) : ''}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="comparePrice">Precio de Comparación</Label>
+                <Input
+                  id="comparePrice"
+                  name="comparePrice"
+                  type="number"
+                  step="0.01"
+                  defaultValue={selectedProduct?.comparePrice ? (selectedProduct.comparePrice / 100).toFixed(2) : ''}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="weight">Peso (g)</Label>
+                <Input
+                  id="weight"
+                  name="weight"
+                  type="number"
+                  defaultValue={selectedProduct?.weight}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="stock">Stock *</Label>
+                <Input
+                  id="stock"
+                  name="stock"
+                  type="number"
+                  defaultValue={selectedProduct?.stock}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lowStockThreshold">Límite Stock Bajo</Label>
+                <Input
+                  id="lowStockThreshold"
+                  name="lowStockThreshold"
+                  type="number"
+                  defaultValue={selectedProduct?.lowStockThreshold}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="categoryId">Categoría</Label>
+                <Select name="categoryId" defaultValue={selectedProduct?.categoryId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar categoría" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category: any) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="tags">Etiquetas (separadas por comas)</Label>
+              <Input
+                id="tags"
+                name="tags"
+                defaultValue={selectedProduct?.tags?.join(", ")}
+                placeholder="etiqueta1, etiqueta2, etiqueta3"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="seoTitle">Título SEO</Label>
+                <Input
+                  id="seoTitle"
+                  name="seoTitle"
+                  defaultValue={selectedProduct?.seoTitle}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="seoDescription">Descripción SEO</Label>
+                <Input
+                  id="seoDescription"
+                  name="seoDescription"
+                  defaultValue={selectedProduct?.seoDescription}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="isActive"
+                  name="isActive"
+                  defaultChecked={selectedProduct?.isActive ?? true}
+                />
+                <Label htmlFor="isActive">Producto Activo</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="isFeatured"
+                  name="isFeatured"
+                  defaultChecked={selectedProduct?.isFeatured ?? false}
+                />
+                <Label htmlFor="isFeatured">Producto Destacado</Label>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowProductForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                {selectedProduct ? "Actualizar" : "Crear"} Producto
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Category Form Dialog */}
+      <Dialog open={showCategoryForm} onOpenChange={setShowCategoryForm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nueva Categoría</DialogTitle>
+            <DialogDescription>
+              Crea una nueva categoría para organizar tus productos
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCategorySubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="categoryName">Nombre *</Label>
+              <Input
+                id="categoryName"
+                name="name"
+                required
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="categoryDescription">Descripción</Label>
+              <Textarea
+                id="categoryDescription"
+                name="description"
+                rows={3}
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="categoryIsActive"
+                name="isActive"
+                defaultChecked={true}
+              />
+              <Label htmlFor="categoryIsActive">Categoría Activa</Label>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowCategoryForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                Crear Categoría
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
