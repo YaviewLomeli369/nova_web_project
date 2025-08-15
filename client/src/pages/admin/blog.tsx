@@ -218,11 +218,13 @@ export default function AdminBlog() {
 
   const archivePostMutation = useMutation({
     mutationFn: async (id: string) => {
+      // Find the post to get its current publishedAt date
+      const post = blogPosts.find(p => p.id === id);
       return await apiRequest(`/api/blog/${id}`, {
         method: "PUT",
         body: JSON.stringify({ 
           isPublished: false,
-          publishedAt: new Date().toISOString() // Keep published date but set as unpublished
+          publishedAt: post?.publishedAt || new Date().toISOString() // Keep existing published date or set current
         }),
       });
     },

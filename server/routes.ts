@@ -645,8 +645,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/blog", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
     try {
+      // Clean and prepare post data
+      const cleanData = { ...req.body };
+      
+      // Handle publishedAt field properly
+      if (cleanData.publishedAt !== undefined) {
+        if (cleanData.publishedAt === null || cleanData.publishedAt === "") {
+          cleanData.publishedAt = null;
+        } else if (typeof cleanData.publishedAt === 'string') {
+          cleanData.publishedAt = new Date(cleanData.publishedAt);
+        }
+      }
+      
+      // Set publishedAt based on isPublished status if not already set
+      if (cleanData.isPublished && !cleanData.publishedAt) {
+        cleanData.publishedAt = new Date();
+      }
+      
       const postData = {
-        ...req.body,
+        ...cleanData,
         authorId: (req as any).userId,
         createdAt: new Date(),
         updatedAt: new Date()
@@ -654,6 +671,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const post = await storage.createBlogPost(postData);
       res.json(post);
     } catch (error) {
+      console.error("Error creating blog post:", error);
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
     }
   });
@@ -663,6 +681,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { id } = req.params;
       // Clean the data and ensure proper types - remove timestamp fields and other computed fields
       const { updatedAt, createdAt, authorName, views, id: bodyId, ...cleanData } = req.body;
+      
+      // Handle publishedAt field properly
+      if (cleanData.publishedAt !== undefined) {
+        if (cleanData.publishedAt === null || cleanData.publishedAt === "") {
+          cleanData.publishedAt = null;
+        } else if (typeof cleanData.publishedAt === 'string') {
+          cleanData.publishedAt = new Date(cleanData.publishedAt);
+        }
+      }
+      
       const postData = {
         ...cleanData,
         updatedBy: (req as any).userId,
