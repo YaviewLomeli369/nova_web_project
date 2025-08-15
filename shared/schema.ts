@@ -426,6 +426,21 @@ export const insertSectionSchema = createInsertSchema(sections).omit({
 
 // Types
 export type User = typeof users.$inferSelect;
+
+// Page customizations schema
+export const pageCustomizations = pgTable("page_customizations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pageId: varchar("page_id").notNull(), // URL path or page identifier
+  userId: varchar("user_id").notNull().references(() => users.id),
+  elements: jsonb("elements").notNull().default({}), // Customized element values
+  styles: jsonb("styles").notNull().default({}), // Custom CSS styles
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type PageCustomization = typeof pageCustomizations.$inferSelect;
+export type InsertPageCustomization = typeof pageCustomizations.$inferInsert;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type SiteConfig = typeof siteConfig.$inferSelect;
 export type InsertSiteConfig = z.infer<typeof insertSiteConfigSchema>;

@@ -1,0 +1,44 @@
+Objetivo:
+Implementar un modo de edición avanzado desde el front-end (inline editing) que se active automáticamente si el usuario está logueado como superusuario o staff con permisos de edición.
+
+Funcionamiento:
+
+Detección de usuario:
+
+Si request.user.is_superuser o request.user.has_perm("app.change_model"), mostrar un botón flotante fijo (por ejemplo, abajo a la derecha) llamado “Modo edición”.
+
+Este botón solo será visible para usuarios autorizados.
+
+Activación del modo edición:
+
+Al activarlo, todos los elementos editables en la página (texto, imágenes, precios, tamaños, colores, espaciados) se vuelven editables directamente en el front-end usando campos en línea o controles visuales.
+
+Debe incluir opciones para cambiar el tamaño de imágenes y textos, ajustar márgenes y paddings, y seleccionar estilos básicos para que cada página pueda verse diferente sin tocar código.
+
+Guardado de cambios:
+
+Al presionar “Guardar”, los cambios deben enviarse vía API/AJAX para que se actualice automáticamente la base de datos correspondiente.
+
+Los cambios deben reflejarse de inmediato en el front sin recargar la página.
+
+Personalización avanzada pero sencilla:
+
+Interfaz intuitiva, con iconos y sliders para tamaños, selectores de color, y cuadros de texto editables.
+
+Debe permitir personalizar contenido y estilo sin afectar el resto del sitio.
+
+Plantillas guardadas por página, para que cada página pueda tener un estilo único aunque use la misma base.
+
+Ventaja competitiva buscada:
+
+Permitir que un administrador sin conocimientos técnicos pueda personalizar y lanzar nuevas páginas en minutos, sin entrar al panel admin tradicional.
+
+Hacerlo tan fácil como usar un editor visual de arrastrar y soltar, pero optimizado para velocidad y control directo desde el front.
+
+Ejemplo visual de referencia:
+
+Algo similar a “Elementor” o “Wix” pero integrado en el mismo sistema, sin depender de herramientas externas.
+
+Edición en contexto, viendo el resultado en tiempo real.
+
+Nota: Esto debe ser seguro, respetando permisos, y que los controles de edición nunca se muestren a usuarios sin autorización.

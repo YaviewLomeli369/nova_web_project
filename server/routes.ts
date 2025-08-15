@@ -1126,6 +1126,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Page Customizations API
+  app.get("/api/customizations/:pageId", requireAuth, async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const userId = (req as any).userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const customization = await storage.getPageCustomization(pageId, userId);
+      res.json(customization || { pageId, elements: {}, styles: {} });
+    } catch (error) {
+      console.error("Error fetching page customization:", error);
+      res.status(500).json({ message: "Error fetching page customization" });
+    }
+  });
+
+  app.put("/api/customizations/:pageId", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const userId = (req as any).userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { elements, styles } = req.body;
+
+      // Check if customization exists
+      const existing = await storage.getPageCustomization(pageId, userId);
+      
+      let customization;
+      if (existing) {
+        customization = await storage.updatePageCustomization(pageId, userId, {
+          elements,
+          styles
+        });
+      } else {
+        customization = await storage.createPageCustomization({
+          pageId,
+          userId,
+          elements,
+          styles
+        });
+      }
+
+      res.json(customization);
+    } catch (error) {
+      console.error("Error saving page customization:", error);
+      res.status(500).json({ message: "Error saving page customization" });
+    }
+  });
+
+  app.delete("/api/customizations/:pageId", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { pageId } = req.params;
+      const userId = (req as any).userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const success = await storage.deletePageCustomization(pageId, userId);
+      
+      if (success) {
+        res.json({ message: "Page customization deleted successfully" });
+      } else {
+        res.status(404).json({ message: "Page customization not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting page customization:", error);
+      res.status(500).json({ message: "Error deleting page customization" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

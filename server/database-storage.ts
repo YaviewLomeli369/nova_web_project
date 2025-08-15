@@ -23,7 +23,8 @@ import type {
   Shipment, InsertShipment,
   Reservation, InsertReservation,
   Section, InsertSection,
-  BlogPost, InsertBlogPost
+  BlogPost, InsertBlogPost,
+  PageCustomization, InsertPageCustomization
 } from "@shared/schema";
 
 export interface IStorage {
@@ -174,6 +175,13 @@ export interface IStorage {
   updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost | undefined>;
   deleteBlogPost(id: string): Promise<boolean>;
   incrementBlogPostViews(id: string): Promise<boolean>;
+  
+  // Page Customizations
+  getPageCustomization(pageId: string, userId: string): Promise<PageCustomization | undefined>;
+  getPageCustomizations(userId: string): Promise<PageCustomization[]>;
+  createPageCustomization(customization: InsertPageCustomization): Promise<PageCustomization>;
+  updatePageCustomization(pageId: string, userId: string, updates: Partial<PageCustomization>): Promise<PageCustomization | undefined>;
+  deletePageCustomization(pageId: string, userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -907,6 +915,66 @@ export class DatabaseStorage implements IStorage {
       return true;
     } catch (error) {
       console.error('Error incrementing blog post views:', error);
+      return false;
+    }
+  }
+
+  // Page Customizations
+  async getPageCustomization(pageId: string, userId: string): Promise<PageCustomization | undefined> {
+    const [customization] = await db.select()
+      .from(schema.pageCustomizations)
+      .where(and(
+        eq(schema.pageCustomizations.pageId, pageId),
+        eq(schema.pageCustomizations.userId, userId),
+        eq(schema.pageCustomizations.isActive, true)
+      ));
+    return customization;
+  }
+
+  async getPageCustomizations(userId: string): Promise<PageCustomization[]> {
+    return await db.select()
+      .from(schema.pageCustomizations)
+      .where(and(
+        eq(schema.pageCustomizations.userId, userId),
+        eq(schema.pageCustomizations.isActive, true)
+      ))
+      .orderBy(desc(schema.pageCustomizations.updatedAt));
+  }
+
+  async createPageCustomization(customization: InsertPageCustomization): Promise<PageCustomization> {
+    const id = randomUUID();
+    const now = new Date();
+    const [newCustomization] = await db.insert(schema.pageCustomizations).values({
+      id,
+      ...customization,
+      createdAt: now,
+      updatedAt: now
+    }).returning();
+    return newCustomization;
+  }
+
+  async updatePageCustomization(pageId: string, userId: string, updates: Partial<PageCustomization>): Promise<PageCustomization | undefined> {
+    const [updatedCustomization] = await db.update(schema.pageCustomizations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(
+        eq(schema.pageCustomizations.pageId, pageId),
+        eq(schema.pageCustomizations.userId, userId)
+      ))
+      .returning();
+    return updatedCustomization;
+  }
+
+  async deletePageCustomization(pageId: string, userId: string): Promise<boolean> {
+    try {
+      await db.update(schema.pageCustomizations)
+        .set({ isActive: false })
+        .where(and(
+          eq(schema.pageCustomizations.pageId, pageId),
+          eq(schema.pageCustomizations.userId, userId)
+        ));
+      return true;
+    } catch (error) {
+      console.error('Error deleting page customization:', error);
       return false;
     }
   }
