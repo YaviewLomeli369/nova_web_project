@@ -24,6 +24,18 @@ import {
   insertReservationSettingsSchema,
   insertSectionSchema
 } from "@shared/schema";
+import Stripe from "stripe";
+import {
+  ObjectStorageService,
+  ObjectNotFoundError,
+} from "./objectStorage";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2025-07-30.basil",
+});
 
 // Simple session management for demo
 const sessions = new Map<string, string>(); // sessionId -> userId
@@ -1518,6 +1530,203 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error deleting visual customization:", error);
       res.status(500).json({ message: "Error deleting visual customization" });
     }
+  });
+
+  // =================== OBJECT STORAGE API ROUTES ===================
+  
+  // Serve public objects  
+  app.get("/public-objects/:filePath(*)", async (req, res) => {
+    const filePath = req.params.filePath;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error searching for public object:", error);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Serve private objects
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error checking object access:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Get upload URL for objects
+  app.post("/api/objects/upload", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Update product with image URL after upload
+  app.put("/api/store/products/:id/image", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { imageURL } = req.body;
+      
+      if (!imageURL) {
+        return res.status(400).json({ error: "imageURL is required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const normalizedPath = objectStorageService.normalizeObjectEntityPath(imageURL);
+      
+      const updatedProduct = await storage.updateProduct(id, { images: [normalizedPath] });
+      if (!updatedProduct) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      
+      res.json({ 
+        message: "Product image updated successfully",
+        product: updatedProduct,
+        imagePath: normalizedPath
+      });
+    } catch (error) {
+      console.error("Error updating product image:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // =================== STRIPE PAYMENT API ROUTES ===================
+
+  // Create payment intent for one-time payments
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      const { amount, currency = "usd", metadata = {} } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ error: "Valid amount is required" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents
+        currency,
+        metadata,
+        automatic_payment_methods: {
+          enabled: true,
+        },
+      });
+      
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id
+      });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ 
+        error: "Error creating payment intent: " + error.message 
+      });
+    }
+  });
+
+  // Confirm payment and create order
+  app.post("/api/store/checkout", async (req, res) => {
+    try {
+      const { paymentIntentId, customerInfo, orderItems, shippingAddress } = req.body;
+      
+      // Verify payment intent was successful
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status !== 'succeeded') {
+        return res.status(400).json({ error: "Payment not completed" });
+      }
+
+      // Calculate total from order items
+      let total = 0;
+      for (const item of orderItems) {
+        const product = await storage.getProduct(item.productId);
+        if (product) {
+          total += product.price * item.quantity;
+        }
+      }
+
+      // Create customer if needed
+      let customer;
+      if (customerInfo.email) {
+        const existingCustomers = await storage.getAllCustomers();
+        customer = existingCustomers.find(c => c.firstName === customerInfo.firstName && c.lastName === customerInfo.lastName);
+        
+        if (!customer) {
+          customer = await storage.createCustomer({
+            firstName: customerInfo.firstName,
+            lastName: customerInfo.lastName,
+            phone: customerInfo.phone,
+            userId: null // Anonymous customer
+          });
+        }
+      }
+
+      // Create order
+      const order = await storage.createOrder({
+        userId: customer?.userId || null,
+        status: 'confirmed',
+        total,
+        shippingAddress: shippingAddress ? JSON.stringify(shippingAddress) : null,
+        paymentMethod: 'stripe',
+        paymentStatus: 'paid',
+        orderNumber: `ORD-${Date.now()}`,
+        subtotal: total,
+        items: orderItems
+      });
+
+      // Create order items
+      for (const item of orderItems) {
+        const product = await storage.getProduct(item.productId);
+        if (product) {
+          await storage.createOrderItem({
+            orderId: order.id,
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: product.price,
+            totalPrice: product.price * item.quantity,
+            productName: product.name
+          });
+
+          // Update product stock
+          if (product.stock !== null) {
+            const newStock = Math.max(0, product.stock - item.quantity);
+            await storage.updateProductStock(item.productId, newStock);
+          }
+        }
+      }
+
+      res.json({ 
+        success: true,
+        order,
+        message: "Order created successfully"
+      });
+    } catch (error: any) {
+      console.error("Error processing checkout:", error);
+      res.status(500).json({ 
+        error: "Error processing checkout: " + error.message 
+      });
+    }
+  });
+
+  // Get Stripe public key
+  app.get("/api/stripe/public-key", (req, res) => {
+    res.json({ 
+      publicKey: process.env.VITE_STRIPE_PUBLIC_KEY 
+    });
   });
 
   const httpServer = createServer(app);

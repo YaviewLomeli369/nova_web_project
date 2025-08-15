@@ -26,6 +26,8 @@ import {
   Eye,
   Settings
 } from "lucide-react";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 export default function AdminStore() {
   return (
@@ -43,6 +45,8 @@ function AdminStoreContent() {
   const [showProductForm, setShowProductForm] = useState(false);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<any>(null);
+  const [uploadingImage, setUploadingImage] = useState<string | null>(null);
+  const [tempImageUrl, setTempImageUrl] = useState<string | null>(null);
 
   // Fetch store statistics
   const { data: stats = {} } = useQuery({
@@ -80,8 +84,7 @@ function AdminStoreContent() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/store/stats"] });
-      setShowProductForm(false);
-      setSelectedProduct(null);
+      handleCloseProductForm();
       toast({ title: "Producto creado exitosamente" });
     },
     onError: (error: any) => {
@@ -98,8 +101,7 @@ function AdminStoreContent() {
       apiRequest(`/api/store/products/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
-      setShowProductForm(false);
-      setSelectedProduct(null);
+      handleCloseProductForm();
       toast({ title: "Producto actualizado exitosamente" });
     },
     onError: (error: any) => {
@@ -161,6 +163,66 @@ function AdminStoreContent() {
     },
   });
 
+  // Image upload mutation
+  const updateProductImageMutation = useMutation({
+    mutationFn: ({ id, imageURL }: { id: string; imageURL: string }) => 
+      apiRequest(`/api/store/products/${id}/image`, { method: "PUT", body: JSON.stringify({ imageURL }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
+      toast({ title: "Imagen actualizada exitosamente" });
+      setUploadingImage(null);
+      setTempImageUrl(null);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al actualizar imagen",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  // Handle image upload functions
+  const handleGetUploadParameters = async () => {
+    try {
+      const response = await apiRequest("/api/objects/upload", { method: "POST" });
+      return {
+        method: "PUT" as const,
+        url: response.uploadURL
+      };
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Error al obtener URL de carga",
+        variant: "destructive"
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const imageURL = uploadedFile.uploadURL;
+      
+      if (selectedProduct?.id) {
+        // Update existing product
+        updateProductImageMutation.mutate({ id: selectedProduct.id, imageURL });
+      } else {
+        // Store temporarily for new product
+        setTempImageUrl(imageURL);
+        toast({ title: "Imagen subida exitosamente", description: "Se aplicará al guardar el producto" });
+      }
+    }
+  };
+
+  const handleCloseProductForm = () => {
+    setShowProductForm(false);
+    setSelectedProduct(null);
+    setTempImageUrl(null);
+    setUploadingImage(null);
+  };
+
   const handleProductSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -181,6 +243,7 @@ function AdminStoreContent() {
       tags: (formData.get("tags") as string)?.split(",").map(tag => tag.trim()),
       seoTitle: formData.get("seoTitle"),
       seoDescription: formData.get("seoDescription"),
+      ...(tempImageUrl && !selectedProduct ? { images: [tempImageUrl] } : {}),
     };
 
     if (selectedProduct) {
@@ -489,7 +552,7 @@ function AdminStoreContent() {
       </Tabs>
 
       {/* Product Form Dialog */}
-      <Dialog open={showProductForm} onOpenChange={setShowProductForm}>
+      <Dialog open={showProductForm} onOpenChange={handleCloseProductForm}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
@@ -538,6 +601,52 @@ function AdminStoreContent() {
                 defaultValue={selectedProduct?.description}
                 rows={3}
               />
+            </div>
+
+            {/* Image Upload Section */}
+            <div className="space-y-2">
+              <Label>Imagen del Producto</Label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                {(selectedProduct?.images && selectedProduct.images.length > 0) || tempImageUrl ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <img 
+                        src={selectedProduct?.images?.[0] || tempImageUrl} 
+                        alt="Producto" 
+                        className="w-20 h-20 object-cover rounded"
+                      />
+                      <div className="flex-1">
+                        <p className="text-sm text-gray-600">
+                          {selectedProduct ? "Imagen actual del producto" : "Imagen seleccionada"}
+                        </p>
+                        <ObjectUploader
+                          onGetUploadParameters={handleGetUploadParameters}
+                          onComplete={handleUploadComplete}
+                          buttonClassName="text-blue-600 hover:text-blue-800 text-sm underline bg-transparent border-none p-0"
+                        >
+                          Cambiar imagen
+                        </ObjectUploader>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center">
+                    <div className="text-gray-400 mb-2">
+                      <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
+                      </svg>
+                    </div>
+                    <p className="text-gray-600 mb-2">No hay imagen</p>
+                    <ObjectUploader
+                      onGetUploadParameters={handleGetUploadParameters}
+                      onComplete={handleUploadComplete}
+                      buttonClassName="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                    >
+                      Subir Imagen
+                    </ObjectUploader>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-4">
