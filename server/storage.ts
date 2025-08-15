@@ -11,7 +11,8 @@ import type {
   Product, InsertProduct,
   Order, InsertOrder,
   Reservation, InsertReservation,
-  Section, InsertSection
+  Section, InsertSection,
+  BlogPost, InsertBlogPost
 } from "@shared/schema";
 
 export interface IStorage {
@@ -92,6 +93,13 @@ export interface IStorage {
   updateReservation(id: string, updates: Partial<Reservation>): Promise<Reservation | undefined>;
   deleteReservation(id: string): Promise<boolean>;
   
+  // Blog
+  getAllBlogPosts(): Promise<BlogPost[]>;
+  getBlogPost(id: string): Promise<BlogPost | undefined>;
+  createBlogPost(post: InsertBlogPost): Promise<BlogPost>;
+  updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost | undefined>;
+  deleteBlogPost(id: string): Promise<boolean>;
+  
   // Sections
   getAllSections(): Promise<Section[]>;
   getSection(id: string): Promise<Section | undefined>;
@@ -113,6 +121,7 @@ export class MemStorage implements IStorage {
   private orders: Map<string, Order>;
   private reservations: Map<string, Reservation>;
   private sections: Map<string, Section>;
+  private blogPosts: Map<string, BlogPost>;
 
   constructor() {
     this.users = new Map();
@@ -127,6 +136,7 @@ export class MemStorage implements IStorage {
     this.orders = new Map();
     this.reservations = new Map();
     this.sections = new Map();
+    this.blogPosts = new Map();
     
     // Initialize with default superuser
     this.initializeDefaultData();
@@ -172,6 +182,7 @@ export class MemStorage implements IStorage {
             contacto: { activo: true },
             tienda: { activo: true },
             reservas: { activo: false },
+            blog: { activo: false },
           },
         },
       },
@@ -587,6 +598,42 @@ export class MemStorage implements IStorage {
 
   async deleteSection(id: string): Promise<boolean> {
     return this.sections.delete(id);
+  }
+
+  // Blog posts
+  async getAllBlogPosts(): Promise<BlogPost[]> {
+    return Array.from(this.blogPosts.values()).sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  async getBlogPost(id: string): Promise<BlogPost | undefined> {
+    return this.blogPosts.get(id);
+  }
+
+  async createBlogPost(insertPost: InsertBlogPost): Promise<BlogPost> {
+    const id = randomUUID();
+    const now = new Date();
+    const post: BlogPost = { 
+      ...insertPost, 
+      id,
+      createdAt: now,
+      updatedAt: now
+    };
+    this.blogPosts.set(id, post);
+    return post;
+  }
+
+  async updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost | undefined> {
+    const post = this.blogPosts.get(id);
+    if (!post) return undefined;
+    const updatedPost = { ...post, ...updates, updatedAt: new Date() };
+    this.blogPosts.set(id, updatedPost);
+    return updatedPost;
+  }
+
+  async deleteBlogPost(id: string): Promise<boolean> {
+    return this.blogPosts.delete(id);
   }
 }
 

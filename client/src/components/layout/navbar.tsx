@@ -30,6 +30,8 @@ export function Navbar() {
     { href: "/faqs", label: "FAQs", moduleKey: "faqs" },
     { href: "/contact", label: "Contacto", moduleKey: "contacto" },
     { href: "/store", label: "Tienda", moduleKey: "tienda" },
+    { href: "/blog", label: "Blog", moduleKey: "blog" },
+    { href: "/reservations", label: "Reservas", moduleKey: "reservas" },
   ].filter(item => item.always || (item.moduleKey && modules[item.moduleKey]?.activo));
 
   return (

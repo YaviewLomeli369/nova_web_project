@@ -190,6 +190,18 @@ export default function AdminModules() {
             }}
             onToggle={(active) => handleModuleToggle("reservas", active)}
           />
+
+          <ModuleCard
+            name="Blog"
+            description="Sistema de publicación de artículos"
+            icon={Layout}
+            isActive={modules.blog?.activo || false}
+            stats={{
+              "Artículos": "0",
+              "Categorías": "0",
+            }}
+            onToggle={(active) => handleModuleToggle("blog", active)}
+          />
         </div>
 
         {/* Configuration Details */}

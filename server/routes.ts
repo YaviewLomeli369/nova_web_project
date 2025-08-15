@@ -526,6 +526,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ message: "Reservation deleted successfully" });
   });
 
+  // Blog routes
+  app.get("/api/blog", async (req, res) => {
+    const posts = await storage.getAllBlogPosts();
+    res.json(posts);
+  });
+
+  app.post("/api/blog", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const postData = {
+        ...req.body,
+        authorId: req.userId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      const post = await storage.createBlogPost(postData);
+      res.json(post);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/blog/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedPost = await storage.updateBlogPost(id, { ...req.body, updatedAt: new Date() });
+      if (!updatedPost) {
+        return res.status(404).json({ message: "Blog post not found" });
+      }
+      res.json(updatedPost);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.delete("/api/blog/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    const { id } = req.params;
+    const deleted = await storage.deleteBlogPost(id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Blog post not found" });
+    }
+    res.json({ message: "Blog post deleted successfully" });
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

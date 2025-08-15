@@ -12,6 +12,8 @@ import Testimonials from "@/pages/testimonials";
 import Faqs from "@/pages/faqs";
 import Contact from "@/pages/contact";
 import Store from "@/pages/store";
+import Blog from "@/pages/blog";
+import Reservations from "@/pages/reservations";
 import Login from "@/pages/auth/login";
 import Register from "@/pages/auth/register";
 import CreateAdmin from "@/pages/auth/create-admin";
@@ -45,6 +47,8 @@ function Router() {
       <ModuleRoute path="/faqs" component={Faqs} moduleKey="faqs" />
       <ModuleRoute path="/contact" component={Contact} moduleKey="contacto" />
       <ModuleRoute path="/store" component={Store} moduleKey="tienda" />
+      <ModuleRoute path="/blog" component={Blog} moduleKey="blog" />
+      <ModuleRoute path="/reservations" component={Reservations} moduleKey="reservas" />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       <Route path="/create-admin" component={CreateAdmin} />
