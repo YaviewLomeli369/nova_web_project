@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { db } from "./db";
-import { eq, desc, asc, and, or, like, count, sum } from "drizzle-orm";
+import { eq, desc, asc, and, or, like, count, sum, sql } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import type { 
   User, InsertUser, 
@@ -22,7 +22,8 @@ import type {
   Payment, InsertPayment,
   Shipment, InsertShipment,
   Reservation, InsertReservation,
-  Section, InsertSection
+  Section, InsertSection,
+  BlogPost, InsertBlogPost
 } from "@shared/schema";
 
 export interface IStorage {
@@ -166,11 +167,13 @@ export interface IStorage {
   deleteSection(id: string): Promise<boolean>;
   
   // Blog Posts
-  getAllBlogPosts(): Promise<any[]>;
-  getBlogPost(id: string): Promise<any | undefined>;
-  createBlogPost(post: any): Promise<any>;
-  updateBlogPost(id: string, updates: any): Promise<any | undefined>;
+  getAllBlogPosts(): Promise<BlogPost[]>;
+  getBlogPost(id: string): Promise<BlogPost | undefined>;
+  getBlogPostBySlug(slug: string): Promise<BlogPost | undefined>;
+  createBlogPost(post: InsertBlogPost): Promise<BlogPost>;
+  updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost | undefined>;
   deleteBlogPost(id: string): Promise<boolean>;
+  incrementBlogPostViews(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -843,17 +846,26 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  // Blog Posts (basic implementation)
-  async getAllBlogPosts(): Promise<any[]> {
-    return await db.select().from(schema.blogPosts).orderBy(desc(schema.blogPosts.createdAt));
+  // Blog Posts implementation
+  async getAllBlogPosts(): Promise<BlogPost[]> {
+    const posts = await db.select().from(schema.blogPosts).orderBy(desc(schema.blogPosts.createdAt));
+    return posts.map(post => ({
+      ...post,
+      authorName: 'Admin' // Add default author name
+    }));
   }
 
-  async getBlogPost(id: string): Promise<any | undefined> {
+  async getBlogPost(id: string): Promise<BlogPost | undefined> {
     const [post] = await db.select().from(schema.blogPosts).where(eq(schema.blogPosts.id, id));
-    return post;
+    return post ? { ...post, authorName: 'Admin' } : undefined;
   }
 
-  async createBlogPost(post: any): Promise<any> {
+  async getBlogPostBySlug(slug: string): Promise<BlogPost | undefined> {
+    const [post] = await db.select().from(schema.blogPosts).where(eq(schema.blogPosts.slug, slug));
+    return post ? { ...post, authorName: 'Admin' } : undefined;
+  }
+
+  async createBlogPost(post: InsertBlogPost): Promise<BlogPost> {
     const id = randomUUID();
     const now = new Date();
     const [newPost] = await db.insert(schema.blogPosts).values({ 
@@ -862,20 +874,35 @@ export class DatabaseStorage implements IStorage {
       createdAt: now,
       updatedAt: now
     }).returning();
-    return newPost;
+    return { ...newPost, authorName: 'Admin' };
   }
 
-  async updateBlogPost(id: string, updates: any): Promise<any | undefined> {
+  async updateBlogPost(id: string, updates: Partial<BlogPost>): Promise<BlogPost | undefined> {
     const [updatedPost] = await db.update(schema.blogPosts)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(schema.blogPosts.id, id))
       .returning();
-    return updatedPost;
+    return updatedPost ? { ...updatedPost, authorName: 'Admin' } : undefined;
   }
 
   async deleteBlogPost(id: string): Promise<boolean> {
     const result = await db.delete(schema.blogPosts).where(eq(schema.blogPosts.id, id));
     return result.rowCount > 0;
+  }
+
+  async incrementBlogPostViews(id: string): Promise<boolean> {
+    try {
+      await db.update(schema.blogPosts)
+        .set({ 
+          views: sql`COALESCE(${schema.blogPosts.views}, 0) + 1`,
+          updatedAt: new Date()
+        })
+        .where(eq(schema.blogPosts.id, id));
+      return true;
+    } catch (error) {
+      console.error('Error incrementing blog post views:', error);
+      return false;
+    }
   }
 }
 

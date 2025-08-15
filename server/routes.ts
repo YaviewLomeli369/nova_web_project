@@ -49,7 +49,7 @@ function requireAuth(req: any, res: any, next: any) {
 
 function requireRole(roles: string[]) {
   return async (req: any, res: any, next: any) => {
-    const user = await storage.getUser(req.userId);
+    const user = await storage.getUser((req as any).userId);
     if (!user || !roles.includes(user.role)) {
       return res.status(403).json({ message: "Insufficient permissions" });
     }
@@ -188,7 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
-    const user = await storage.getUser(req.userId);
+    const user = await storage.getUser((req as any).userId);
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -210,7 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const updatedConfig = await storage.updateSiteConfig(config.id, {
         config: req.body.config,
-        updatedBy: req.userId,
+        updatedBy: (req as any).userId,
       });
       
       res.json(updatedConfig);
@@ -575,6 +575,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ message: "Blog post not found" });
     }
     res.json({ message: "Blog post deleted successfully" });
+  });
+
+  // Get blog post by slug
+  app.get("/api/blog/slug/:slug", async (req, res) => {
+    const { slug } = req.params;
+    const post = await storage.getBlogPostBySlug(slug);
+    if (!post) {
+      return res.status(404).json({ message: "Blog post not found" });
+    }
+    res.json(post);
+  });
+
+  // Increment blog post views
+  app.put("/api/blog/:id/view", async (req, res) => {
+    const { id } = req.params;
+    const updated = await storage.incrementBlogPostViews(id);
+    if (!updated) {
+      return res.status(404).json({ message: "Blog post not found" });
+    }
+    res.json({ message: "Views incremented" });
   });
 
   // =================== STORE API ROUTES ===================

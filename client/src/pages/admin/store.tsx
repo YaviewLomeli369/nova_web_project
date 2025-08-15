@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AdminLayout } from "@/components/layout/admin-layout";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,14 @@ import {
 } from "lucide-react";
 
 export default function AdminStore() {
+  return (
+    <AdminLayout>
+      <AdminStoreContent />
+    </AdminLayout>
+  );
+}
+
+function AdminStoreContent() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   

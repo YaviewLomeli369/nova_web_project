@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { SEOHead } from "@/components/seo-head";
@@ -11,17 +12,19 @@ import { Calendar, User, Eye } from "lucide-react";
 export default function Blog() {
   const { data: config } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
+    queryFn: () => apiRequest("/api/config", { method: "GET" }),
   });
 
   const { data: posts, isLoading } = useQuery<BlogPost[]>({
     queryKey: ["/api/blog"],
+    queryFn: () => apiRequest("/api/blog", { method: "GET" }),
   });
 
   const configData = config?.config as any;
   const appearance = configData?.appearance || {};
 
   // Filter published posts only
-  const publishedPosts = posts?.filter(post => post.status === 'published') || [];
+  const publishedPosts = posts?.filter(post => post.isPublished) || [];
 
   if (isLoading) {
     return (
@@ -87,7 +90,7 @@ export default function Blog() {
                   )}
                   <CardHeader>
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {post.tags?.map((tag) => (
+                      {Array.isArray(post.tags) && post.tags.map((tag: string) => (
                         <Badge key={tag} variant="secondary" className="text-xs">
                           {tag}
                         </Badge>
@@ -107,7 +110,7 @@ export default function Blog() {
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1">
                           <User className="w-4 h-4" />
-                          <span>{post.author}</span>
+                          <span>{post.authorName || 'Autor'}</span>
                         </div>
                         <div className="flex items-center space-x-1">
                           <Calendar className="w-4 h-4" />

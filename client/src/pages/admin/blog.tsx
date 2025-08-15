@@ -96,6 +96,7 @@ export default function AdminBlog() {
   // Real API data
   const { data: blogPosts = [], isLoading } = useQuery<BlogPost[]>({
     queryKey: ["/api/blog"],
+    queryFn: () => apiRequest("/api/blog", { method: "GET" }),
   });
 
   const mockCategories: BlogCategory[] = [
@@ -106,19 +107,20 @@ export default function AdminBlog() {
 
   const filteredPosts = blogPosts.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         post.excerpt.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+                         (post.excerpt || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (Array.isArray(post.tags) && post.tags.some((tag: string) => tag.toLowerCase().includes(searchTerm.toLowerCase())));
     
-    const matchesStatus = statusFilter === "all" || post.status === statusFilter;
+    const postStatus = post.isPublished ? 'published' : 'draft';
+    const matchesStatus = statusFilter === "all" || postStatus === statusFilter;
     
     return matchesSearch && matchesStatus;
   });
 
   const stats = {
     total: blogPosts.length,
-    published: blogPosts.filter(p => p.status === "published").length,
-    draft: blogPosts.filter(p => p.status === "draft").length,
-    archived: blogPosts.filter(p => p.status === "archived").length,
+    published: blogPosts.filter(p => p.isPublished).length,
+    draft: blogPosts.filter(p => !p.isPublished).length,
+    archived: 0, // No archived status in current schema
   };
 
   const createPostMutation = useMutation({
