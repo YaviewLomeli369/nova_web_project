@@ -53,6 +53,43 @@ export default function Home() {
       {/* Inline Editor Component */}
       {inlineEditor.canEdit && <InlineEditor {...inlineEditor} />}
 
+      {/* Demo Elements for Testing */}
+      {inlineEditor.isEditMode && (
+        <section className="py-8 bg-yellow-50 border-l-4 border-yellow-400">
+          <div className="max-w-7xl mx-auto px-4">
+            <p className="text-yellow-800 mb-4 font-semibold">🔧 Modo de Edición Activo - Elementos de Prueba:</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div 
+                className="p-4 bg-white border border-yellow-200 rounded"
+                data-editable="text"
+                data-label="Texto de Prueba"
+                data-selector="demo-text"
+              >
+                Este es un texto editable
+              </div>
+              <div 
+                className="p-4 border border-yellow-200 rounded"
+                data-editable="background-color"
+                data-label="Fondo de Prueba"
+                data-selector="demo-background"
+                style={{ backgroundColor: '#e0f2fe' }}
+              >
+                Elemento con fondo editable
+              </div>
+              <div 
+                className="p-4 bg-white border border-yellow-200 rounded"
+                data-editable="color"
+                data-label="Color de Texto"
+                data-selector="demo-color"
+                style={{ color: '#1976d2' }}
+              >
+                Texto con color editable
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Hero Section */}
       <section 
         className="py-20"
@@ -76,11 +113,7 @@ export default function Home() {
           >
             {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema Modular"}
           </h1>
-          <div className="hidden">
-            <div data-editable="font-size" data-label="Tamaño de Fuente del Título" data-selector="hero-title"></div>
-            <div data-editable="font-family" data-label="Fuente del Título" data-selector="hero-title"></div>
-            <div data-editable="color" data-label="Color del Título" data-selector="hero-title"></div>
-          </div>
+          
           <p 
             className="mb-8"
             data-editable="text"
@@ -90,9 +123,26 @@ export default function Home() {
           >
             {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
           </p>
-          <div className="hidden">
-            <div data-editable="font-size" data-label="Tamaño de Fuente del Subtítulo" data-selector="hero-subtitle"></div>
-            <div data-editable="color" data-label="Color del Subtítulo" data-selector="hero-subtitle"></div>
+          
+          {/* Elementos adicionales para edición de estilo */}
+          <div 
+            className="mb-4 text-sm"
+            data-editable="color"
+            data-label="Color Principal del Tema"
+            data-selector="theme-color"
+            style={{ color: '#3B82F6' }}
+          >
+            Color del tema
+          </div>
+          
+          <div 
+            className="mb-4 p-2 rounded"
+            data-editable="background-color"
+            data-label="Color de Fondo de Elemento"
+            data-selector="sample-background"
+            style={{ backgroundColor: '#EFF6FF', color: '#1E40AF' }}
+          >
+            Elemento con fondo personalizable
           </div>
           <div 
             className="space-x-4"
@@ -127,22 +177,15 @@ export default function Home() {
             data-selector={`section-container-${section.id}`}
           >
             {section.title && (
-              <>
-                <h2 
-                  className="font-bold text-center mb-12"
-                  data-editable="text"
-                  data-label={`Título de ${section.name || `Sección ${index + 1}`}`}
-                  data-selector={`section-title-${section.id}`}
-                  style={{ fontSize: '1.875rem' }}
-                >
-                  {section.title}
-                </h2>
-                <div className="hidden">
-                  <div data-editable="font-size" data-label={`Tamaño Título ${section.name || `Sección ${index + 1}`}`} data-selector={`section-title-${section.id}`}></div>
-                  <div data-editable="color" data-label={`Color Título ${section.name || `Sección ${index + 1}`}`} data-selector={`section-title-${section.id}`}></div>
-                  <div data-editable="font-family" data-label={`Fuente Título ${section.name || `Sección ${index + 1}`}`} data-selector={`section-title-${section.id}`}></div>
-                </div>
-              </>
+              <h2 
+                className="font-bold text-center mb-12"
+                data-editable="text"
+                data-label={`Título de ${section.name || `Sección ${index + 1}`}`}
+                data-selector={`section-title-${section.id}`}
+                style={{ fontSize: '1.875rem' }}
+              >
+                {section.title}
+              </h2>
             )}
             {section.content && (
               <div className="prose max-w-none mx-auto text-center">

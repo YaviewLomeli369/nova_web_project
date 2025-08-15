@@ -36,7 +36,7 @@ export function useInlineEditor(pageId: string) {
   // Save visual customization mutation
   const saveCustomizationMutation = useMutation({
     mutationFn: async (customizationData: Partial<VisualCustomization>) => {
-      return apiRequest('POST', '/api/visual-customizations', customizationData);
+      return apiRequest('/api/visual-customizations', 'POST', customizationData);
     },
     onSuccess: () => {
       toast({
@@ -57,7 +57,7 @@ export function useInlineEditor(pageId: string) {
 
   // Apply customizations to DOM
   useEffect(() => {
-    if (customizations && customizations.length > 0) {
+    if (customizations && Array.isArray(customizations) && customizations.length > 0) {
       customizations.forEach((customization: VisualCustomization) => {
         const elements = document.querySelectorAll(`[data-selector="${customization.elementSelector}"]`);
         elements.forEach((element) => {
@@ -78,14 +78,26 @@ export function useInlineEditor(pageId: string) {
 
     const elements: EditableElement[] = [];
     
-    // Find all elements with data-editable attribute
-    const editableNodes = document.querySelectorAll('[data-editable]');
+    // Find all elements with data-editable attribute (excluding hidden ones)
+    const editableNodes = document.querySelectorAll('[data-editable]:not(.hidden)');
+    
+    console.log('Found editable nodes:', editableNodes.length);
     
     editableNodes.forEach((node, index) => {
       const element = node as HTMLElement;
+      
+      // Skip hidden elements or elements inside hidden containers
+      if (element.style.display === 'none' || 
+          element.closest('.hidden') || 
+          element.offsetParent === null) {
+        return;
+      }
+      
       const editableType = element.getAttribute('data-editable') as string;
       const label = element.getAttribute('data-label') || `Elemento ${index + 1}`;
-      const selector = element.getAttribute('data-selector') || `.editable-${index}`;
+      const selector = element.getAttribute('data-selector') || `editable-${index}`;
+      
+      console.log('Processing element:', { editableType, label, selector });
       
       let currentValue = '';
       let property = '';
@@ -141,7 +153,7 @@ export function useInlineEditor(pageId: string) {
           break;
       }
 
-      elements.push({
+      const elementData = {
         id: `${selector}-${editableType}`,
         type: editableType as EditableElement['type'],
         elementType,
@@ -149,9 +161,13 @@ export function useInlineEditor(pageId: string) {
         property,
         currentValue,
         label: `${label} (${editableType})`,
-      });
+      };
+      
+      console.log('Adding element:', elementData);
+      elements.push(elementData);
     });
 
+    console.log('Total editable elements found:', elements.length);
     setEditableElements(elements);
   }, [canEdit, isEditMode]);
 
