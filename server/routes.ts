@@ -435,6 +435,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ message: "Message deleted successfully" });
   });
 
+  // Mark message as read
+  app.put("/api/contact/messages/:id/read", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedMessage = await storage.updateContactMessage(id, { isRead: true });
+      if (!updatedMessage) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      res.json(updatedMessage);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Archive message
+  app.put("/api/contact/messages/:id/archive", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedMessage = await storage.updateContactMessage(id, { isArchived: true });
+      if (!updatedMessage) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      res.json(updatedMessage);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Reply to message
+  app.post("/api/contact/messages/:id/reply", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { reply } = req.body;
+      
+      if (!reply) {
+        return res.status(400).json({ message: "Reply content is required" });
+      }
+
+      // Get the original message
+      const originalMessage = await storage.getContactMessage(id);
+      if (!originalMessage) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+
+      // Update message with reply
+      const updatedMessage = await storage.updateContactMessage(id, {
+        reply: reply,
+        isReplied: true,
+        isRead: true,
+        repliedAt: new Date(),
+        repliedBy: (req as any).userId,
+      });
+
+      // TODO: Send email with reply (implement email service)
+      // This would require an email service like SendGrid, NodeMailer, etc.
+      console.log(`Would send email reply to ${originalMessage.email}:`, reply);
+
+      res.json(updatedMessage);
+    } catch (error) {
+      console.error("Error replying to message:", error);
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
   // Contact info routes
   app.get("/api/contact/info", async (req, res) => {
     const info = await storage.getContactInfo();

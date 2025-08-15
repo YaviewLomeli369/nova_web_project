@@ -126,18 +126,51 @@ export default function AdminContact() {
     },
   });
 
+  const markAsReadMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("PUT", `/api/contact/messages/${id}/read`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+      toast({ title: "Mensaje marcado como leído" });
+    },
+  });
+
+  const archiveMessageMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("PUT", `/api/contact/messages/${id}/archive`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+      toast({ title: "Mensaje archivado" });
+    },
+  });
+
+  const replyToMessageMutation = useMutation({
+    mutationFn: async ({ id, reply }: { id: string; reply: string }) => {
+      return await apiRequest("POST", `/api/contact/messages/${id}/reply`, { reply });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/messages"] });
+      toast({ title: "Respuesta enviada y email enviado al contacto" });
+      setSelectedMessage(null);
+      setReplyContent("");
+    },
+    onError: () => {
+      toast({ 
+        variant: "destructive",
+        title: "Error al enviar respuesta",
+        description: "No se pudo enviar la respuesta"
+      });
+    },
+  });
+
   const markAsRead = (message: ContactMessage) => {
-    updateMessageMutation.mutate({
-      id: message.id,
-      data: { isRead: true }
-    });
+    markAsReadMutation.mutate(message.id);
   };
 
   const markAsArchived = (message: ContactMessage) => {
-    updateMessageMutation.mutate({
-      id: message.id,
-      data: { isArchived: true }
-    });
+    archiveMessageMutation.mutate(message.id);
   };
 
   const filteredMessages = messages?.filter(message => {
@@ -159,6 +192,7 @@ export default function AdminContact() {
     unread: messages?.filter(m => !m.isRead).length || 0,
     read: messages?.filter(m => m.isRead && !m.isArchived).length || 0,
     archived: messages?.filter(m => m.isArchived).length || 0,
+    replied: messages?.filter(m => m.isReplied).length || 0,
   };
 
   const handleContactFormSubmit = (e: React.FormEvent) => {
@@ -179,6 +213,23 @@ export default function AdminContact() {
           <div className="bg-gray-50 p-4 rounded-lg">
             <h4 className="font-medium mb-2">Mensaje Original:</h4>
             <p className="text-sm text-gray-600">{selectedMessage?.message}</p>
+            {selectedMessage?.subject && (
+              <div className="mt-2">
+                <span className="font-medium text-sm">Asunto: </span>
+                <span className="text-sm">{selectedMessage.subject}</span>
+              </div>
+            )}
+            {selectedMessage?.reply && (
+              <div className="mt-3 p-3 bg-green-50 rounded border-l-4 border-green-400">
+                <h5 className="font-medium text-green-800">Respuesta enviada anteriormente:</h5>
+                <p className="text-sm text-green-700 mt-1">{selectedMessage.reply}</p>
+                {selectedMessage.repliedAt && (
+                  <p className="text-xs text-green-600 mt-1">
+                    Enviado el {new Date(selectedMessage.repliedAt).toLocaleString()}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <div>
             <Label htmlFor="reply">Tu respuesta</Label>
@@ -195,13 +246,18 @@ export default function AdminContact() {
           <Button variant="outline" onClick={() => setSelectedMessage(null)}>
             Cancelar
           </Button>
-          <Button onClick={() => {
-            // Here you would implement the email sending logic
-            toast({ title: "Respuesta enviada correctamente" });
-            setSelectedMessage(null);
-            setReplyContent("");
-          }}>
-            Enviar Respuesta
+          <Button 
+            onClick={() => {
+              if (selectedMessage && replyContent.trim()) {
+                replyToMessageMutation.mutate({ 
+                  id: selectedMessage.id, 
+                  reply: replyContent.trim() 
+                });
+              }
+            }}
+            disabled={!replyContent.trim() || replyToMessageMutation.isPending}
+          >
+            {replyToMessageMutation.isPending ? "Enviando..." : "Enviar Respuesta"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -237,7 +293,7 @@ export default function AdminContact() {
 
           <TabsContent value="messages" className="space-y-6">
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <Card>
                 <CardContent className="p-6">
                   <div className="text-2xl font-bold text-gray-900">{stats.total}</div>
@@ -246,14 +302,20 @@ export default function AdminContact() {
               </Card>
               <Card>
                 <CardContent className="p-6">
-                  <div className="text-2xl font-bold text-warning">{stats.unread}</div>
+                  <div className="text-2xl font-bold text-orange-600">{stats.unread}</div>
                   <div className="text-sm text-gray-600">Sin Leer</div>
                 </CardContent>
               </Card>
               <Card>
                 <CardContent className="p-6">
-                  <div className="text-2xl font-bold text-success">{stats.read}</div>
+                  <div className="text-2xl font-bold text-blue-600">{stats.read}</div>
                   <div className="text-sm text-gray-600">Leídos</div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-2xl font-bold text-green-600">{stats.replied}</div>
+                  <div className="text-sm text-gray-600">Respondidos</div>
                 </CardContent>
               </Card>
               <Card>
@@ -352,14 +414,17 @@ export default function AdminContact() {
                           <div className="max-w-md truncate">{message.message}</div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex gap-1">
+                          <div className="flex gap-1 flex-wrap">
                             {message.isArchived && (
-                              <Badge variant="outline">Archivado</Badge>
+                              <Badge variant="outline" className="text-xs">Archivado</Badge>
+                            )}
+                            {message.isReplied && (
+                              <Badge variant="outline" className="text-xs text-green-600 border-green-600">Respondido</Badge>
                             )}
                             {!message.isRead ? (
-                              <Badge variant="default">Nuevo</Badge>
+                              <Badge variant="default" className="text-xs">Nuevo</Badge>
                             ) : (
-                              <Badge variant="secondary">Leído</Badge>
+                              <Badge variant="secondary" className="text-xs">Leído</Badge>
                             )}
                           </div>
                         </TableCell>

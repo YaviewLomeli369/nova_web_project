@@ -63,6 +63,10 @@ export const contactMessages = pgTable("contact_messages", {
   message: text("message").notNull(),
   isRead: boolean("is_read").default(false),
   isArchived: boolean("is_archived").default(false),
+  isReplied: boolean("is_replied").default(false),
+  reply: text("reply"),
+  repliedAt: timestamp("replied_at"),
+  repliedBy: varchar("replied_by").references(() => users.id),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
