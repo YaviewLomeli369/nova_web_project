@@ -273,7 +273,7 @@ export default function Reservations() {
                               </SelectItem>
                             ))
                           ) : selectedDate ? (
-                            <SelectItem value="" disabled>No hay horarios disponibles</SelectItem>
+                            <SelectItem value="no-slots" disabled>No hay horarios disponibles</SelectItem>
                           ) : null}
                         </SelectContent>
                       </Select>

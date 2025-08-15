@@ -559,6 +559,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const dayName = dayNames[requestDate.getDay()];
       const businessHours = settings.businessHours as any;
       
+      console.log(`Checking availability for ${date}, day: ${dayName}, enabled: ${businessHours[dayName]?.enabled}`);
+      
       if (!businessHours[dayName]?.enabled) {
         return res.json({ availableSlots: [], businessHours: null });
       }
