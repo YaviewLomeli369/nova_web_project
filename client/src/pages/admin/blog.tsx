@@ -93,37 +93,10 @@ export default function AdminBlog() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // Mock data for now - will be replaced with real API calls
-  const mockPosts: BlogPost[] = [
-    {
-      id: "1",
-      title: "Guía Completa de Nuestros Servicios",
-      content: "Contenido completo del blog post...",
-      excerpt: "Una introducción completa a todos nuestros servicios y cómo pueden beneficiarte.",
-      slug: "guia-completa-servicios",
-      status: "published",
-      authorId: "1",
-      authorName: "Admin",
-      tags: ["servicios", "guía"],
-      featuredImage: "/images/blog/post1.jpg",
-      publishedAt: new Date("2024-01-15"),
-      createdAt: new Date("2024-01-14"),
-      updatedAt: new Date("2024-01-15"),
-    },
-    {
-      id: "2",
-      title: "Tendencias 2024 en Nuestro Sector",
-      content: "Análisis detallado de las tendencias...",
-      excerpt: "Exploramos las principales tendencias que definirán el 2024 en nuestro sector.",
-      slug: "tendencias-2024-sector",
-      status: "draft",
-      authorId: "1",
-      authorName: "Admin",
-      tags: ["tendencias", "2024", "análisis"],
-      createdAt: new Date("2024-01-10"),
-      updatedAt: new Date("2024-01-12"),
-    },
-  ];
+  // Real API data
+  const { data: blogPosts = [], isLoading } = useQuery<BlogPost[]>({
+    queryKey: ["/api/blog"],
+  });
 
   const mockCategories: BlogCategory[] = [
     { id: "1", name: "Servicios", slug: "servicios", description: "Posts sobre nuestros servicios", postCount: 5 },
@@ -131,7 +104,7 @@ export default function AdminBlog() {
     { id: "3", name: "Tutoriales", slug: "tutoriales", description: "Guías paso a paso", postCount: 12 },
   ];
 
-  const filteredPosts = mockPosts.filter(post => {
+  const filteredPosts = blogPosts.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          post.excerpt.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          post.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -142,31 +115,68 @@ export default function AdminBlog() {
   });
 
   const stats = {
-    total: mockPosts.length,
-    published: mockPosts.filter(p => p.status === "published").length,
-    draft: mockPosts.filter(p => p.status === "draft").length,
-    archived: mockPosts.filter(p => p.status === "archived").length,
+    total: blogPosts.length,
+    published: blogPosts.filter(p => p.status === "published").length,
+    draft: blogPosts.filter(p => p.status === "draft").length,
+    archived: blogPosts.filter(p => p.status === "archived").length,
   };
 
+  const createPostMutation = useMutation({
+    mutationFn: async (postData: any) => {
+      return await apiRequest("/api/blog", {
+        method: "POST",
+        body: JSON.stringify(postData),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/blog"] });
+      toast({ title: "Post creado correctamente" });
+      setShowCreateDialog(false);
+      setNewPost({
+        title: "",
+        content: "",
+        excerpt: "",
+        slug: "",
+        status: "draft",
+        tags: [],
+        featuredImage: "",
+      });
+    },
+    onError: () => {
+      toast({ 
+        variant: "destructive",
+        title: "Error al crear el post",
+        description: "No se pudo crear el post"
+      });
+    },
+  });
+
   const handleCreatePost = () => {
-    // Create post logic here
-    toast({ title: "Post creado correctamente" });
-    setShowCreateDialog(false);
-    setNewPost({
-      title: "",
-      content: "",
-      excerpt: "",
-      slug: "",
-      status: "draft",
-      tags: [],
-      featuredImage: "",
-    });
+    createPostMutation.mutate(newPost);
   };
+
+  const deletePostMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest(`/api/blog/${id}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/blog"] });
+      toast({ title: "Post eliminado correctamente" });
+    },
+    onError: () => {
+      toast({ 
+        variant: "destructive",
+        title: "Error al eliminar el post",
+        description: "No se pudo eliminar el post"
+      });
+    },
+  });
 
   const handleDeletePost = (id: string) => {
     if (confirm("¿Estás seguro de que quieres eliminar este post?")) {
-      // Delete logic here
-      toast({ title: "Post eliminado correctamente" });
+      deletePostMutation.mutate(id);
     }
   };
 
@@ -190,6 +200,16 @@ export default function AdminBlog() {
       .replace(/\s+/g, '-')
       .trim();
   };
+
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   return (
     <AdminLayout>
@@ -313,7 +333,7 @@ export default function AdminBlog() {
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         <User className="h-4 w-4 text-gray-400" />
-                        <span>{post.authorName}</span>
+                        <span>Admin</span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -325,7 +345,7 @@ export default function AdminBlog() {
                       <div className="flex items-center space-x-1">
                         <Calendar className="h-4 w-4 text-gray-400" />
                         <span className="text-sm">
-                          {post.publishedAt?.toLocaleDateString() || post.createdAt.toLocaleDateString()}
+                          {new Date(post.createdAt).toLocaleDateString()}
                         </span>
                       </div>
                     </TableCell>
