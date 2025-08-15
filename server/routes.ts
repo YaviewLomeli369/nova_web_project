@@ -21,6 +21,7 @@ import {
   insertPaymentSchema,
   insertShipmentSchema,
   insertReservationSchema,
+  insertReservationSettingsSchema,
   insertSectionSchema
 } from "@shared/schema";
 
@@ -502,13 +503,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(reservations);
   });
 
+  // Public endpoint for creating reservations with availability checking
   app.post("/api/reservations", async (req, res) => {
     try {
       const reservationData = insertReservationSchema.parse(req.body);
+      
+      // Validate that the requested time slot is available
+      const settings = await storage.getReservationSettings();
+      if (!settings) {
+        return res.status(400).json({ message: "Reservation system not configured" });
+      }
+
+      // Check if the date/time is within business hours
+      const requestDate = new Date(reservationData.date);
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayOfWeek = dayNames[requestDate.getDay()];
+      const businessHours = settings.businessHours as any;
+      
+      if (!businessHours[dayOfWeek]?.enabled) {
+        return res.status(400).json({ message: "Service not available on this day" });
+      }
+
+      // Check for conflicts with existing reservations
+      const dateStr = requestDate.toISOString().split('T')[0];
+      const existingReservations = await storage.getReservationsForDate(dateStr);
+      
+      const timeSlot = reservationData.timeSlot;
+      const isConflict = existingReservations.some(existing => 
+        existing.timeSlot === timeSlot
+      );
+
+      if (isConflict) {
+        return res.status(400).json({ message: "Time slot not available" });
+      }
+
       const reservation = await storage.createReservation(reservationData);
       res.json(reservation);
     } catch (error) {
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // Get available time slots for a specific date
+  app.get("/api/reservations/available-slots/:date", async (req, res) => {
+    try {
+      const { date } = req.params;
+      const settings = await storage.getReservationSettings();
+      
+      if (!settings) {
+        return res.status(400).json({ message: "Reservation system not configured" });
+      }
+
+      const requestDate = new Date(date);
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const dayName = dayNames[requestDate.getDay()];
+      const businessHours = settings.businessHours as any;
+      
+      if (!businessHours[dayName]?.enabled) {
+        return res.json({ availableSlots: [], businessHours: null });
+      }
+
+      const dayHours = businessHours[dayName];
+      const startTime = dayHours.open;
+      const endTime = dayHours.close;
+      
+      // Generate time slots
+      const slots = [];
+      const start = new Date(`2000-01-01T${startTime}:00`);
+      const end = new Date(`2000-01-01T${endTime}:00`);
+      const duration = settings.defaultDuration;
+      const buffer = settings.bufferTime;
+      
+      while (start < end) {
+        const timeSlot = start.toTimeString().substring(0, 5);
+        slots.push(timeSlot);
+        start.setMinutes(start.getMinutes() + duration + buffer);
+      }
+
+      // Remove booked slots
+      const existingReservations = await storage.getReservationsForDate(date);
+      const bookedSlots = existingReservations.map(r => r.timeSlot);
+      const availableSlots = slots.filter(slot => !bookedSlots.includes(slot));
+
+      res.json({ availableSlots, businessHours: dayHours });
+    } catch (error) {
+      res.status(500).json({ message: "Error fetching available slots" });
     }
   });
 
@@ -532,6 +611,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(404).json({ message: "Reservation not found" });
     }
     res.json({ message: "Reservation deleted successfully" });
+  });
+
+  // Reservation Settings API
+  app.get("/api/reservation-settings", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const settings = await storage.getReservationSettings();
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ message: "Error fetching reservation settings" });
+    }
+  });
+
+  app.put("/api/reservation-settings", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const settingsData = insertReservationSettingsSchema.parse(req.body);
+      const settings = await storage.updateReservationSettings(settingsData);
+      res.json(settings);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
   });
 
   // Blog routes

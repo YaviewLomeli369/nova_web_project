@@ -22,6 +22,7 @@ import type {
   Payment, InsertPayment,
   Shipment, InsertShipment,
   Reservation, InsertReservation,
+  ReservationSettings, InsertReservationSettings,
   Section, InsertSection,
   BlogPost, InsertBlogPost,
   PageCustomization, InsertPageCustomization
@@ -159,6 +160,12 @@ export interface IStorage {
   createReservation(reservation: InsertReservation): Promise<Reservation>;
   updateReservation(id: string, updates: Partial<Reservation>): Promise<Reservation | undefined>;
   deleteReservation(id: string): Promise<boolean>;
+  getReservationsForDate(date: string): Promise<Reservation[]>;
+  
+  // Reservation Settings
+  getReservationSettings(): Promise<ReservationSettings | undefined>;
+  createReservationSettings(settings: InsertReservationSettings): Promise<ReservationSettings>;
+  updateReservationSettings(settings: Partial<ReservationSettings>): Promise<ReservationSettings | undefined>;
   
   // Sections
   getAllSections(): Promise<Section[]>;
@@ -823,6 +830,61 @@ export class DatabaseStorage implements IStorage {
   async deleteReservation(id: string): Promise<boolean> {
     const result = await db.delete(schema.reservations).where(eq(schema.reservations.id, id));
     return result.rowCount > 0;
+  }
+
+  async getReservationsForDate(date: string): Promise<Reservation[]> {
+    const startDate = new Date(date);
+    const endDate = new Date(date);
+    endDate.setDate(endDate.getDate() + 1);
+    
+    return await db.select()
+      .from(schema.reservations)
+      .where(and(
+        sql`date(${schema.reservations.date}) = ${date}`,
+        eq(schema.reservations.status, 'confirmed')
+      ))
+      .orderBy(asc(schema.reservations.date));
+  }
+
+  // Reservation Settings
+  async getReservationSettings(): Promise<ReservationSettings | undefined> {
+    const [settings] = await db.select()
+      .from(schema.reservationSettings)
+      .where(eq(schema.reservationSettings.isActive, true))
+      .orderBy(desc(schema.reservationSettings.updatedAt))
+      .limit(1);
+    return settings;
+  }
+
+  async createReservationSettings(settings: InsertReservationSettings): Promise<ReservationSettings> {
+    const id = randomUUID();
+    const [newSettings] = await db.insert(schema.reservationSettings).values({
+      id,
+      ...settings,
+      updatedAt: new Date()
+    }).returning();
+    return newSettings;
+  }
+
+  async updateReservationSettings(updates: Partial<ReservationSettings>): Promise<ReservationSettings | undefined> {
+    // Get current active settings
+    const currentSettings = await this.getReservationSettings();
+    if (!currentSettings) {
+      // Create new settings if none exist
+      return await this.createReservationSettings({
+        businessHours: updates.businessHours || {},
+        defaultDuration: updates.defaultDuration || 60,
+        bufferTime: updates.bufferTime || 15,
+        maxAdvanceDays: updates.maxAdvanceDays || 30,
+        allowedServices: updates.allowedServices || []
+      });
+    }
+
+    const [updatedSettings] = await db.update(schema.reservationSettings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(schema.reservationSettings.id, currentSettings.id))
+      .returning();
+    return updatedSettings;
   }
 
   // Sections

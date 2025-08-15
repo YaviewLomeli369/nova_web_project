@@ -268,7 +268,32 @@ export const reservations = pgTable("reservations", {
   service: text("service"),
   notes: text("notes"),
   status: text("status").default("pending"), // pending, confirmed, cancelled, completed
+  duration: integer("duration").default(60), // Duration in minutes
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Reservation Settings for business hours and availability
+export const reservationSettings = pgTable("reservation_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessHours: jsonb("business_hours").notNull().default({
+    monday: { enabled: true, open: "09:00", close: "18:00" },
+    tuesday: { enabled: true, open: "09:00", close: "18:00" },
+    wednesday: { enabled: true, open: "09:00", close: "18:00" },
+    thursday: { enabled: true, open: "09:00", close: "18:00" },
+    friday: { enabled: true, open: "09:00", close: "18:00" },
+    saturday: { enabled: false, open: "09:00", close: "18:00" },
+    sunday: { enabled: false, open: "09:00", close: "18:00" }
+  }),
+  defaultDuration: integer("default_duration").default(60), // Default duration in minutes
+  bufferTime: integer("buffer_time").default(15), // Buffer between appointments in minutes
+  maxAdvanceDays: integer("max_advance_days").default(30), // How far in advance bookings can be made
+  allowedServices: jsonb("allowed_services").notNull().default([
+    "Consulta general",
+    "Cita especializada",
+    "Reunión"
+  ]),
+  isActive: boolean("is_active").default(true),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Blog Posts
@@ -409,6 +434,11 @@ export const insertReservationSchema = createInsertSchema(reservations).omit({
   createdAt: true,
 });
 
+export const insertReservationSettingsSchema = createInsertSchema(reservationSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
 export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
   id: true,
   createdAt: true,
@@ -478,6 +508,8 @@ export type Shipment = typeof shipments.$inferSelect;
 export type InsertShipment = z.infer<typeof insertShipmentSchema>;
 export type Reservation = typeof reservations.$inferSelect;
 export type InsertReservation = z.infer<typeof insertReservationSchema>;
+export type ReservationSettings = typeof reservationSettings.$inferSelect;
+export type InsertReservationSettings = z.infer<typeof insertReservationSettingsSchema>;
 export type BlogPost = typeof blogPosts.$inferSelect;
 export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
 export type BlogCategory = typeof blogCategories.$inferSelect;

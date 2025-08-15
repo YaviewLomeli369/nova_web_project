@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -8,72 +8,118 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { SiteConfig, InsertReservation } from "@shared/schema";
-import { Calendar, Clock, Users, Phone, Mail } from "lucide-react";
+import type { SiteConfig, InsertReservation, ReservationSettings } from "@shared/schema";
+import { Calendar, Clock, Users, Phone, Mail, AlertCircle, CheckCircle } from "lucide-react";
 
 export default function Reservations() {
-  const queryClient = useQueryClient();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: config } = useQuery<SiteConfig>({
-    queryKey: ["/api/config"],
+    queryKey: ["/api/config"]
   });
 
   const configData = config?.config as any;
   const appearance = configData?.appearance || {};
 
   const [formData, setFormData] = useState({
-    customerName: "",
-    customerEmail: "",
-    customerPhone: "",
-    serviceType: "",
-    preferredDate: "",
-    preferredTime: "",
-    numberOfPeople: 1,
-    specialRequests: "",
+    name: "",
+    email: "",
+    phone: "",
+    service: "",
+    date: "",
+    timeSlot: "",
+    notes: "",
   });
+
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+
+  const { data: reservationSettings } = useQuery<ReservationSettings>({
+    queryKey: ["/api/reservation-settings"],
+  });
+
+  const { data: slotsData } = useQuery({
+    queryKey: ["/api/reservations/available-slots", selectedDate],
+    enabled: !!selectedDate,
+    queryFn: async () => {
+      if (!selectedDate) return null;
+      const response = await fetch(`/api/reservations/available-slots/${selectedDate}`);
+      return response.json();
+    }
+  });
+
+  useEffect(() => {
+    if (slotsData?.availableSlots) {
+      setAvailableSlots(slotsData.availableSlots);
+    }
+  }, [slotsData]);
 
   const createReservationMutation = useMutation({
     mutationFn: async (data: InsertReservation) => {
-      return await apiRequest("/api/reservations", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      return await apiRequest("POST", "/api/reservations", data);
     },
     onSuccess: () => {
-      toast({ title: "Reserva creada exitosamente" });
-      setFormData({
-        customerName: "",
-        customerEmail: "",
-        customerPhone: "",
-        serviceType: "",
-        preferredDate: "",
-        preferredTime: "",
-        numberOfPeople: 1,
-        specialRequests: "",
+      toast({ 
+        title: "Reserva creada exitosamente",
+        description: "Su reserva ha sido procesada correctamente"
       });
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        service: "",
+        date: "",
+        timeSlot: "",
+        notes: "",
+      });
+      setSelectedDate("");
+      setAvailableSlots([]);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({ 
         variant: "destructive",
         title: "Error al crear la reserva",
-        description: "No se pudo procesar su solicitud"
+        description: error?.message || "No se pudo procesar su solicitud"
       });
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createReservationMutation.mutate(formData);
+    
+    if (!formData.name || !formData.email || !formData.date || !formData.timeSlot) {
+      toast({
+        variant: "destructive",
+        title: "Campos requeridos",
+        description: "Por favor complete todos los campos obligatorios"
+      });
+      return;
+    }
+
+    const reservationData = {
+      ...formData,
+      date: new Date(formData.date).toISOString(),
+    };
+
+    createReservationMutation.mutate(reservationData);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleDateChange = (date: string) => {
+    setSelectedDate(date);
+    setFormData(prev => ({ ...prev, date, timeSlot: "" }));
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'numberOfPeople' ? parseInt(value) || 1 : value
+      [name]: value,
     }));
   };
 
@@ -85,18 +131,19 @@ export default function Reservations() {
     }}>
       <SEOHead 
         title={`Reservas - ${appearance.brandName || "Sistema Modular"}`}
-        description="Haga su reserva con nosotros"
+        description="Haga su reserva con nosotros de manera fácil y rápida"
       />
       <Navbar />
       
       {/* Hero Section */}
       <section className="bg-primary text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <Calendar className="w-16 h-16 mx-auto mb-4" />
           <h1 className="text-4xl md:text-5xl font-bold mb-4" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
-            Reservas
+            Sistema de Reservas
           </h1>
           <p className="text-xl text-blue-100" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
-            Reserve su cita con nosotros de manera fácil y rápida
+            Reserve su cita de manera fácil y rápida con nuestro sistema automatizado
           </p>
         </div>
       </section>
@@ -106,153 +153,202 @@ export default function Reservations() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Card>
             <CardHeader>
-              <CardTitle className="text-2xl text-center">
+              <CardTitle className="text-2xl text-center flex items-center justify-center gap-2">
+                <Clock className="w-6 h-6" />
                 Nueva Reserva
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="customerName">Nombre completo *</Label>
-                    <div className="relative">
-                      <Users className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                      <Input
-                        id="customerName"
-                        name="customerName"
-                        value={formData.customerName}
-                        onChange={handleInputChange}
-                        placeholder="Su nombre completo"
-                        className="pl-10"
-                        required
-                      />
+              {!reservationSettings?.isActive ? (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    El sistema de reservas no está disponible en este momento. Por favor, contacte directamente para solicitar una cita.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="name">Nombre completo *</Label>
+                      <div className="relative">
+                        <Users className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="name"
+                          name="name"
+                          value={formData.name}
+                          onChange={handleInputChange}
+                          placeholder="Su nombre completo"
+                          className="pl-10"
+                          required
+                        />
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="customerEmail">Email *</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                      <Input
-                        id="customerEmail"
-                        name="customerEmail"
-                        type="email"
-                        value={formData.customerEmail}
-                        onChange={handleInputChange}
-                        placeholder="su@email.com"
-                        className="pl-10"
-                        required
-                      />
+                    <div>
+                      <Label htmlFor="email">Correo electrónico *</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="email"
+                          name="email"
+                          type="email"
+                          value={formData.email}
+                          onChange={handleInputChange}
+                          placeholder="su@email.com"
+                          className="pl-10"
+                          required
+                        />
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="customerPhone">Teléfono *</Label>
-                    <div className="relative">
-                      <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                      <Input
-                        id="customerPhone"
-                        name="customerPhone"
-                        type="tel"
-                        value={formData.customerPhone}
-                        onChange={handleInputChange}
-                        placeholder="+1 234 567 8900"
-                        className="pl-10"
-                        required
-                      />
+                    <div>
+                      <Label htmlFor="phone">Teléfono</Label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="phone"
+                          name="phone"
+                          type="tel"
+                          value={formData.phone}
+                          onChange={handleInputChange}
+                          placeholder="+1 234 567 8900"
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="serviceType">Tipo de servicio *</Label>
-                    <select
-                      id="serviceType"
-                      name="serviceType"
-                      value={formData.serviceType}
-                      onChange={handleInputChange}
-                      className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent"
-                      required
-                    >
-                      <option value="">Seleccione un servicio</option>
-                      <option value="consulta">Consulta</option>
-                      <option value="cita">Cita</option>
-                      <option value="reunion">Reunión</option>
-                      <option value="evento">Evento</option>
-                      <option value="otro">Otro</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="preferredDate">Fecha preferida *</Label>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                    <div>
+                      <Label htmlFor="service">Tipo de servicio</Label>
+                      <Select value={formData.service} onValueChange={(value) => setFormData(prev => ({ ...prev, service: value }))}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Seleccione un servicio" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {reservationSettings?.allowedServices?.map((service: string) => (
+                            <SelectItem key={service} value={service}>{service}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="date">Fecha *</Label>
                       <Input
-                        id="preferredDate"
-                        name="preferredDate"
+                        id="date"
+                        name="date"
                         type="date"
-                        value={formData.preferredDate}
-                        onChange={handleInputChange}
-                        className="pl-10"
+                        value={selectedDate}
+                        onChange={(e) => handleDateChange(e.target.value)}
+                        min={new Date().toISOString().split('T')[0]}
+                        max={(() => {
+                          const maxDays = reservationSettings?.maxAdvanceDays || 30;
+                          const maxDate = new Date();
+                          maxDate.setDate(maxDate.getDate() + maxDays);
+                          return maxDate.toISOString().split('T')[0];
+                        })()}
                         required
                       />
                     </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="preferredTime">Hora preferida *</Label>
-                    <div className="relative">
-                      <Clock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                      <Input
-                        id="preferredTime"
-                        name="preferredTime"
-                        type="time"
-                        value={formData.preferredTime}
-                        onChange={handleInputChange}
-                        className="pl-10"
-                        required
-                      />
+                    <div>
+                      <Label htmlFor="timeSlot">Hora disponible *</Label>
+                      <Select 
+                        value={formData.timeSlot} 
+                        onValueChange={(value) => setFormData(prev => ({ ...prev, timeSlot: value }))}
+                        disabled={!selectedDate}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={selectedDate ? "Seleccione una hora" : "Primero seleccione una fecha"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableSlots.length > 0 ? (
+                            availableSlots.map((slot) => (
+                              <SelectItem key={slot} value={slot}>
+                                <div className="flex items-center gap-2">
+                                  <Clock className="w-4 h-4" />
+                                  {slot}
+                                </div>
+                              </SelectItem>
+                            ))
+                          ) : selectedDate ? (
+                            <SelectItem value="" disabled>No hay horarios disponibles</SelectItem>
+                          ) : null}
+                        </SelectContent>
+                      </Select>
+                      {selectedDate && availableSlots.length === 0 && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          No hay horarios disponibles para esta fecha. Intente con otra fecha.
+                        </p>
+                      )}
+                      {selectedDate && availableSlots.length > 0 && (
+                        <p className="text-sm text-green-600 mt-1 flex items-center gap-1">
+                          <CheckCircle className="w-4 h-4" />
+                          {availableSlots.length} horarios disponibles
+                        </p>
+                      )}
                     </div>
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="numberOfPeople">Número de personas</Label>
-                    <Input
-                      id="numberOfPeople"
-                      name="numberOfPeople"
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={formData.numberOfPeople}
+                  <div>
+                    <Label htmlFor="notes">Notas adicionales</Label>
+                    <Textarea
+                      id="notes"
+                      name="notes"
+                      value={formData.notes}
                       onChange={handleInputChange}
-                      placeholder="1"
+                      rows={4}
+                      placeholder="Cualquier información adicional sobre su cita..."
                     />
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="specialRequests">Solicitudes especiales</Label>
-                  <Textarea
-                    id="specialRequests"
-                    name="specialRequests"
-                    value={formData.specialRequests}
-                    onChange={handleInputChange}
-                    placeholder="Cualquier solicitud especial o información adicional..."
-                    rows={4}
-                  />
-                </div>
-
-                <div className="text-center">
                   <Button 
                     type="submit" 
-                    size="lg"
-                    disabled={createReservationMutation.isPending}
+                    className="w-full"
+                    disabled={createReservationMutation.isPending || !formData.timeSlot}
                   >
-                    {createReservationMutation.isPending ? "Procesando..." : "Enviar Reserva"}
+                    {createReservationMutation.isPending ? (
+                      <div className="flex items-center gap-2">
+                        <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
+                        Procesando...
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4" />
+                        Solicitar Reserva
+                      </div>
+                    )}
                   </Button>
-                </div>
-              </form>
+                </form>
+              )}
             </CardContent>
           </Card>
+
+          {/* Business Hours Info */}
+          {reservationSettings?.isActive && (
+            <Card className="mt-8">
+              <CardHeader>
+                <CardTitle className="text-lg">Información de Horarios</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="font-medium mb-2">Duración de citas:</h4>
+                    <Badge variant="secondary">{reservationSettings.defaultDuration} minutos</Badge>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Tiempo de separación:</h4>
+                    <Badge variant="secondary">{reservationSettings.bufferTime} minutos</Badge>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Reservas con anticipación:</h4>
+                    <Badge variant="secondary">Hasta {reservationSettings.maxAdvanceDays} días</Badge>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Servicios disponibles:</h4>
+                    <div className="flex flex-wrap gap-1">
+                      {reservationSettings.allowedServices?.map((service: string) => (
+                        <Badge key={service} variant="outline">{service}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </section>
 
