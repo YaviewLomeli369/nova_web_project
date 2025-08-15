@@ -477,6 +477,23 @@ export const pageCustomizations = pgTable("page_customizations", {
 
 export type PageCustomization = typeof pageCustomizations.$inferSelect;
 export type InsertPageCustomization = typeof pageCustomizations.$inferInsert;
+
+// Visual Customizations - stores all visual changes made through inline editor
+export const visualCustomizations = pgTable("visual_customizations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pageId: varchar("page_id").notNull(), // home, contact, blog, etc.
+  elementSelector: varchar("element_selector").notNull(), // CSS selector or unique identifier
+  elementType: varchar("element_type").notNull(), // text, color, size, spacing, image, section
+  property: varchar("property").notNull(), // content, backgroundColor, fontSize, margin, etc.
+  value: text("value").notNull(), // the actual value
+  label: varchar("label").notNull(), // user-friendly label
+  updatedBy: varchar("updated_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type VisualCustomization = typeof visualCustomizations.$inferSelect;
+export type InsertVisualCustomization = typeof visualCustomizations.$inferInsert;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type SiteConfig = typeof siteConfig.$inferSelect;
 export type InsertSiteConfig = z.infer<typeof insertSiteConfigSchema>;

@@ -5,6 +5,8 @@ import { SEOHead } from "@/components/seo-head";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageLoader } from "@/components/ui/loader";
+import { InlineEditor } from "@/components/inline-editor/InlineEditor";
+import { useInlineEditor } from "@/hooks/use-inline-editor";
 import type { SiteConfig, Section, Testimonial } from "@shared/schema";
 import { Link } from "wouter";
 
@@ -20,6 +22,9 @@ export default function Home() {
   const { data: testimonials, isLoading: testimonialsLoading } = useQuery<Testimonial[]>({
     queryKey: ["/api/testimonials"],
   });
+
+  // Initialize inline editor for this page
+  const inlineEditor = useInlineEditor("home");
 
   const featuredTestimonials = testimonials?.filter(t => t.isFeatured && t.isApproved).slice(0, 3) || [];
   
@@ -45,30 +50,56 @@ export default function Home() {
       />
       <Navbar />
       
+      {/* Inline Editor Component */}
+      {inlineEditor.canEdit && <InlineEditor {...inlineEditor} />}
+
       {/* Hero Section */}
       <section 
-        className="bg-primary text-white py-20"
-        data-editable="color"
-        data-label="Color de Fondo Hero"
+        className="py-20"
+        data-editable="background-color"
+        data-label="Sección Hero"
+        data-selector="hero-section"
+        style={{ backgroundColor: '#1d4ed8', color: 'white' }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div 
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center"
+          data-editable="padding"
+          data-label="Espaciado del Contenedor Hero"
+          data-selector="hero-container"
+        >
           <h1 
-            className="text-4xl md:text-6xl font-bold mb-6" 
-            style={{ fontFamily: appearance.fontFamily || 'inherit' }}
+            className="font-bold mb-6"
             data-editable="text"
             data-label="Título Principal"
+            data-selector="hero-title"
+            style={{ fontSize: '3.75rem', fontFamily: appearance.fontFamily || 'inherit' }}
           >
             {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema Modular"}
           </h1>
+          <div className="hidden">
+            <div data-editable="font-size" data-label="Tamaño de Fuente del Título" data-selector="hero-title"></div>
+            <div data-editable="font-family" data-label="Fuente del Título" data-selector="hero-title"></div>
+            <div data-editable="color" data-label="Color del Título" data-selector="hero-title"></div>
+          </div>
           <p 
-            className="text-xl md:text-2xl mb-8 text-blue-100" 
-            style={{ fontFamily: appearance.fontFamily || 'inherit' }}
+            className="mb-8"
             data-editable="text"
             data-label="Subtítulo"
+            data-selector="hero-subtitle"
+            style={{ fontSize: '1.5rem', color: 'rgba(191, 219, 254, 1)', fontFamily: appearance.fontFamily || 'inherit' }}
           >
             {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
           </p>
-          <div className="space-x-4">
+          <div className="hidden">
+            <div data-editable="font-size" data-label="Tamaño de Fuente del Subtítulo" data-selector="hero-subtitle"></div>
+            <div data-editable="color" data-label="Color del Subtítulo" data-selector="hero-subtitle"></div>
+          </div>
+          <div 
+            className="space-x-4"
+            data-editable="margin"
+            data-label="Espaciado de Botones"
+            data-selector="hero-buttons"
+          >
             <Button size="lg" variant="secondary" asChild>
               <Link href="/contact">Contáctanos</Link>
             </Button>
@@ -80,95 +111,146 @@ export default function Home() {
       </section>
 
       {/* Dynamic Sections */}
-      <section className="py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-12">
-            {sections?.filter(s => s.isActive).map((section) => (
-              <div key={section.id} className="text-center">
+      {sections?.filter(s => s.isActive).map((section, index) => (
+        <section 
+          key={section.id} 
+          className="py-16"
+          data-editable="background-color"
+          data-label={`Sección ${section.name || `Dinámica ${index + 1}`}`}
+          data-selector={`section-${section.id}`}
+          style={{ backgroundColor: '#f9fafb' }}
+        >
+          <div 
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+            data-editable="padding"
+            data-label={`Espaciado Sección ${section.name || index + 1}`}
+            data-selector={`section-container-${section.id}`}
+          >
+            {section.title && (
+              <>
                 <h2 
-                  className="text-3xl font-bold text-gray-900 mb-4"
+                  className="font-bold text-center mb-12"
                   data-editable="text"
-                  data-label={`Título de Sección: ${section.title}`}
+                  data-label={`Título de ${section.name || `Sección ${index + 1}`}`}
+                  data-selector={`section-title-${section.id}`}
+                  style={{ fontSize: '1.875rem' }}
                 >
                   {section.title}
                 </h2>
-                {section.content && (
-                  <p 
-                    className="text-lg text-gray-600 max-w-3xl mx-auto"
-                    data-editable="text"
-                    data-label={`Contenido de Sección: ${section.title}`}
-                  >
-                    {section.content}
-                  </p>
-                )}
+                <div className="hidden">
+                  <div data-editable="font-size" data-label={`Tamaño Título ${section.name || `Sección ${index + 1}`}`} data-selector={`section-title-${section.id}`}></div>
+                  <div data-editable="color" data-label={`Color Título ${section.name || `Sección ${index + 1}`}`} data-selector={`section-title-${section.id}`}></div>
+                  <div data-editable="font-family" data-label={`Fuente Título ${section.name || `Sección ${index + 1}`}`} data-selector={`section-title-${section.id}`}></div>
+                </div>
+              </>
+            )}
+            {section.content && (
+              <div className="prose max-w-none mx-auto text-center">
+                <p 
+                  data-editable="text"
+                  data-label={`Contenido de ${section.name || `Sección ${index + 1}`}`}
+                  data-selector={`section-content-${section.id}`}
+                >
+                  {section.content}
+                </p>
+                <div className="hidden">
+                  <div data-editable="font-size" data-label={`Tamaño Texto ${section.name || `Sección ${index + 1}`}`} data-selector={`section-content-${section.id}`}></div>
+                  <div data-editable="color" data-label={`Color Texto ${section.name || `Sección ${index + 1}`}`} data-selector={`section-content-${section.id}`}></div>
+                </div>
               </div>
-            ))}
+            )}
           </div>
-        </div>
-      </section>
+        </section>
+      ))}
 
-      {/* Featured Testimonials */}
+      {/* Testimonials Section */}
       {featuredTestimonials.length > 0 && (
-        <section className="py-16 bg-gray-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 
-                className="text-3xl font-bold text-gray-900 mb-4"
-                data-editable="text"
-                data-label="Título de Testimonios"
-              >
-                Lo que dicen nuestros clientes
-              </h2>
-              <p 
-                className="text-lg text-gray-600"
-                data-editable="text"
-                data-label="Subtítulo de Testimonios"
-              >
-                Testimonios de quienes confían en nosotros
-              </p>
+        <section 
+          className="py-16"
+          data-editable="background-color"
+          data-label="Sección Testimonios"
+          data-selector="testimonials-section"
+          style={{ backgroundColor: 'white' }}
+        >
+          <div 
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+            data-editable="padding"
+            data-label="Espaciado Testimonios"
+            data-selector="testimonials-container"
+          >
+            <h2 
+              className="font-bold text-center mb-12"
+              data-editable="text"
+              data-label="Título Testimonios"
+              data-selector="testimonials-title"
+              style={{ fontSize: '1.875rem' }}
+            >
+              Lo que dicen nuestros clientes
+            </h2>
+            <div className="hidden">
+              <div data-editable="font-size" data-label="Tamaño Título Testimonios" data-selector="testimonials-title"></div>
+              <div data-editable="color" data-label="Color Título Testimonios" data-selector="testimonials-title"></div>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {featuredTestimonials.map((testimonial) => (
-                <Card key={testimonial.id} className="p-6">
-                  <CardContent className="p-0">
+            <div 
+              className="grid md:grid-cols-3 gap-8"
+              data-editable="margin"
+              data-label="Espaciado Grid Testimonios"
+              data-selector="testimonials-grid"
+            >
+              {featuredTestimonials.map((testimonial, index) => (
+                <Card 
+                  key={testimonial.id} 
+                  className="bg-white"
+                  data-editable="background-color"
+                  data-label={`Tarjeta Testimonio ${index + 1}`}
+                  data-selector={`testimonial-card-${testimonial.id}`}
+                >
+                  <CardContent 
+                    className="p-6"
+                    data-editable="padding"
+                    data-label={`Espaciado Testimonio ${index + 1}`}
+                    data-selector={`testimonial-content-${testimonial.id}`}
+                  >
                     <div className="flex items-center mb-4">
-                      {Array.from({ length: testimonial.rating || 5 }).map((_, i) => (
-                        <span key={i} className="text-yellow-400">★</span>
-                      ))}
+                      <div className="flex text-yellow-400">
+                        {[...Array(testimonial.rating || 5)].map((_, i) => (
+                          <svg key={i} className="w-5 h-5 fill-current" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                        ))}
+                      </div>
                     </div>
-                    <p className="text-gray-600 mb-4">"{testimonial.content}"</p>
-                    <div className="font-semibold text-gray-900">
+                    <p 
+                      className="mb-4"
+                      data-editable="text"
+                      data-label={`Texto Testimonio ${index + 1}`}
+                      data-selector={`testimonial-text-${testimonial.id}`}
+                      style={{ color: '#4b5563' }}
+                    >
+                      "{testimonial.content}"
+                    </p>
+                    <div className="hidden">
+                      <div data-editable="color" data-label={`Color Texto Testimonio ${index + 1}`} data-selector={`testimonial-text-${testimonial.id}`}></div>
+                    </div>
+                    <div 
+                      className="text-sm font-medium"
+                      data-editable="text"
+                      data-label={`Nombre Testimonio ${index + 1}`}
+                      data-selector={`testimonial-name-${testimonial.id}`}
+                      style={{ color: '#111827' }}
+                    >
                       {testimonial.name}
+                    </div>
+                    <div className="hidden">
+                      <div data-editable="color" data-label={`Color Nombre Testimonio ${index + 1}`} data-selector={`testimonial-name-${testimonial.id}`}></div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
-            
-            <div className="text-center mt-8">
-              <Button variant="outline" asChild>
-                <Link href="/testimonials">Ver todos los testimonios</Link>
-              </Button>
-            </div>
           </div>
         </section>
       )}
-
-      {/* CTA Section */}
-      <section className="py-16 bg-secondary text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold mb-4">
-            ¿Listo para comenzar?
-          </h2>
-          <p className="text-xl mb-8 text-purple-100">
-            Únete a miles de usuarios que ya confían en nosotros
-          </p>
-          <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-secondary" asChild>
-            <Link href="/register">Registrarse Ahora</Link>
-          </Button>
-        </div>
-      </section>
 
       <Footer />
     </div>

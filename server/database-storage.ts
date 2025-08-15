@@ -25,7 +25,8 @@ import type {
   ReservationSettings, InsertReservationSettings,
   Section, InsertSection,
   BlogPost, InsertBlogPost,
-  PageCustomization, InsertPageCustomization
+  PageCustomization, InsertPageCustomization,
+  VisualCustomization, InsertVisualCustomization
 } from "@shared/schema";
 
 export interface IStorage {
@@ -189,6 +190,14 @@ export interface IStorage {
   createPageCustomization(customization: InsertPageCustomization): Promise<PageCustomization>;
   updatePageCustomization(pageId: string, userId: string, updates: Partial<PageCustomization>): Promise<PageCustomization | undefined>;
   deletePageCustomization(pageId: string, userId: string): Promise<boolean>;
+
+  // Visual Customizations for inline editor
+  getVisualCustomizations(pageId: string): Promise<VisualCustomization[]>;
+  getVisualCustomization(elementSelector: string, pageId: string): Promise<VisualCustomization | undefined>;
+  saveVisualCustomization(customization: InsertVisualCustomization): Promise<VisualCustomization>;
+  updateVisualCustomization(id: string, updates: Partial<VisualCustomization>): Promise<VisualCustomization | undefined>;
+  deleteVisualCustomization(id: string): Promise<boolean>;
+  deleteAllVisualCustomizations(pageId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1096,6 +1105,80 @@ export class DatabaseStorage implements IStorage {
       return true;
     } catch (error) {
       console.error('Error deleting page customization:', error);
+      return false;
+    }
+  }
+
+  // Visual Customizations for inline editor
+  async getVisualCustomizations(pageId: string): Promise<VisualCustomization[]> {
+    return await db.select()
+      .from(schema.visualCustomizations)
+      .where(eq(schema.visualCustomizations.pageId, pageId))
+      .orderBy(desc(schema.visualCustomizations.updatedAt));
+  }
+
+  async getVisualCustomization(elementSelector: string, pageId: string): Promise<VisualCustomization | undefined> {
+    const [customization] = await db.select()
+      .from(schema.visualCustomizations)
+      .where(and(
+        eq(schema.visualCustomizations.elementSelector, elementSelector),
+        eq(schema.visualCustomizations.pageId, pageId)
+      ));
+    return customization;
+  }
+
+  async saveVisualCustomization(customization: InsertVisualCustomization): Promise<VisualCustomization> {
+    const id = randomUUID();
+    const now = new Date();
+    
+    // First check if customization exists
+    const existing = await this.getVisualCustomization(customization.elementSelector, customization.pageId);
+    
+    if (existing) {
+      // Update existing
+      const [updated] = await db.update(schema.visualCustomizations)
+        .set({ 
+          value: customization.value,
+          property: customization.property,
+          updatedBy: customization.updatedBy,
+          updatedAt: now 
+        })
+        .where(eq(schema.visualCustomizations.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      // Create new
+      const [newCustomization] = await db.insert(schema.visualCustomizations).values({
+        id,
+        ...customization,
+        createdAt: now,
+        updatedAt: now
+      }).returning();
+      return newCustomization;
+    }
+  }
+
+  async updateVisualCustomization(id: string, updates: Partial<VisualCustomization>): Promise<VisualCustomization | undefined> {
+    const [updatedCustomization] = await db.update(schema.visualCustomizations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(schema.visualCustomizations.id, id))
+      .returning();
+    return updatedCustomization;
+  }
+
+  async deleteVisualCustomization(id: string): Promise<boolean> {
+    const result = await db.delete(schema.visualCustomizations)
+      .where(eq(schema.visualCustomizations.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async deleteAllVisualCustomizations(pageId: string): Promise<boolean> {
+    try {
+      await db.delete(schema.visualCustomizations)
+        .where(eq(schema.visualCustomizations.pageId, pageId));
+      return true;
+    } catch (error) {
+      console.error('Error deleting visual customizations:', error);
       return false;
     }
   }

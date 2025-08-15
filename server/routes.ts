@@ -1425,30 +1425,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Customization routes for inline editor
-  app.get("/api/customizations/:pageId", requireAuth, async (req, res) => {
+  // Visual customization routes for inline editor
+  app.get("/api/visual-customizations/:pageId", async (req, res) => {
     try {
-      // For now, return empty customization - could be stored in database later
-      res.json({
-        pageId: req.params.pageId,
-        elements: {},
-        styles: {}
-      });
+      const customizations = await storage.getVisualCustomizations(req.params.pageId);
+      res.json(customizations);
     } catch (error) {
-      console.error("Error fetching customizations:", error);
-      res.status(500).json({ message: "Error fetching customizations" });
+      console.error("Error fetching visual customizations:", error);
+      res.status(500).json({ message: "Error fetching visual customizations" });
     }
   });
 
-  app.put("/api/customizations/:pageId", requireAuth, async (req, res) => {
+  app.post("/api/visual-customizations", requireAuth, async (req, res) => {
     try {
-      const customization = req.body.body || req.body;
-      // For now, just return success - could be stored in database later
-      console.log("Saving customization for page:", req.params.pageId, customization);
-      res.json({ message: "Customization saved successfully" });
+      const userId = (req as any).userId;
+      const customizationData = {
+        ...req.body,
+        updatedBy: userId
+      };
+      
+      const customization = await storage.saveVisualCustomization(customizationData);
+      res.json(customization);
     } catch (error) {
-      console.error("Error saving customizations:", error);
-      res.status(500).json({ message: "Error saving customizations" });
+      console.error("Error saving visual customization:", error);
+      res.status(500).json({ message: "Error saving visual customization" });
+    }
+  });
+
+  app.put("/api/visual-customizations/:id", requireAuth, async (req, res) => {
+    try {
+      const userId = (req as any).userId;
+      const updates = {
+        ...req.body,
+        updatedBy: userId
+      };
+      
+      const customization = await storage.updateVisualCustomization(req.params.id, updates);
+      if (!customization) {
+        return res.status(404).json({ message: "Visual customization not found" });
+      }
+      res.json(customization);
+    } catch (error) {
+      console.error("Error updating visual customization:", error);
+      res.status(500).json({ message: "Error updating visual customization" });
+    }
+  });
+
+  app.delete("/api/visual-customizations/:id", requireAuth, async (req, res) => {
+    try {
+      const success = await storage.deleteVisualCustomization(req.params.id);
+      if (!success) {
+        return res.status(404).json({ message: "Visual customization not found" });
+      }
+      res.json({ message: "Visual customization deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting visual customization:", error);
+      res.status(500).json({ message: "Error deleting visual customization" });
     }
   });
 
