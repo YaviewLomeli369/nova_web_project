@@ -66,7 +66,7 @@ export default function AdminEmailConfig() {
 
   const saveConfigMutation = useMutation({
     mutationFn: async (data: EmailConfig) => {
-      const token = localStorage.getItem('auth-token');
+      const token = localStorage.getItem('auth_token');
       const response = await fetch("/api/email/config", {
         method: "PUT",
         headers: {
@@ -98,7 +98,7 @@ export default function AdminEmailConfig() {
 
   const testConnectionMutation = useMutation({
     mutationFn: async () => {
-      const token = localStorage.getItem('auth-token');
+      const token = localStorage.getItem('auth_token');
       const response = await fetch("/api/email/test-connection", {
         method: "POST",
         headers: {
@@ -130,7 +130,7 @@ export default function AdminEmailConfig() {
 
   const sendTestEmailMutation = useMutation({
     mutationFn: async () => {
-      const token = localStorage.getItem('auth-token');
+      const token = localStorage.getItem('auth_token');
       const response = await fetch("/api/email/send-test", {
         method: "POST",
         headers: {
