@@ -19,6 +19,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { 
   Check, 
   X, 
@@ -38,6 +47,12 @@ import { useToast } from "@/hooks/use-toast";
 export default function AdminTestimonials() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "featured">("all");
+  const [selectedTestimonial, setSelectedTestimonial] = useState<Testimonial | null>(null);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editRating, setEditRating] = useState(5);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -92,6 +107,58 @@ export default function AdminTestimonials() {
       });
     },
   });
+
+  const editMutation = useMutation({
+    mutationFn: async (data: { id: string; name: string; content: string; rating: number }) => {
+      return await apiRequest(`/api/testimonials/${data.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: data.name,
+          content: data.content,
+          rating: data.rating,
+        }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/testimonials"] });
+      setEditDialogOpen(false);
+      toast({
+        title: "Testimonial actualizado",
+        description: "El testimonial ha sido editado correctamente",
+      });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo actualizar el testimonial",
+      });
+    },
+  });
+
+  const handleViewTestimonial = (testimonial: Testimonial) => {
+    setSelectedTestimonial(testimonial);
+    setViewDialogOpen(true);
+  };
+
+  const handleEditTestimonial = (testimonial: Testimonial) => {
+    setSelectedTestimonial(testimonial);
+    setEditName(testimonial.name);
+    setEditContent(testimonial.content);
+    setEditRating(testimonial.rating);
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!selectedTestimonial) return;
+    
+    editMutation.mutate({
+      id: selectedTestimonial.id,
+      name: editName,
+      content: editContent,
+      rating: editRating,
+    });
+  };
 
   const filteredTestimonials = testimonials?.filter(testimonial => {
     const matchesSearch = testimonial.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -279,7 +346,7 @@ export default function AdminTestimonials() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewTestimonial(testimonial)}>
                             <Eye className="mr-2 h-4 w-4" />
                             Ver Completo
                           </DropdownMenuItem>
@@ -302,7 +369,7 @@ export default function AdminTestimonials() {
                             <Star className="mr-2 h-4 w-4" />
                             {testimonial.isFeatured ? "Quitar Destacado" : "Marcar Destacado"}
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEditTestimonial(testimonial)}>
                             <Edit className="mr-2 h-4 w-4" />
                             Editar
                           </DropdownMenuItem>
@@ -332,6 +399,135 @@ export default function AdminTestimonials() {
             )}
           </CardContent>
         </Card>
+
+        {/* View Dialog */}
+        <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Testimonial Completo</DialogTitle>
+            </DialogHeader>
+            {selectedTestimonial && (
+              <div className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium text-gray-700">Cliente</Label>
+                  <p className="mt-1 text-gray-900">{selectedTestimonial.name}</p>
+                  {selectedTestimonial.email && (
+                    <p className="text-sm text-gray-500">{selectedTestimonial.email}</p>
+                  )}
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium text-gray-700">Calificación</Label>
+                  <div className="flex items-center gap-1 mt-1">
+                    {Array.from({ length: selectedTestimonial.rating || 5 }).map((_, i) => (
+                      <Star key={i} className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+                    ))}
+                    <span className="ml-2 text-sm text-gray-600">({selectedTestimonial.rating}/5)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700">Contenido</Label>
+                  <p className="mt-1 p-3 bg-gray-50 rounded-lg text-gray-900">{selectedTestimonial.content}</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700">Estado</Label>
+                  <div className="flex gap-2 mt-1">
+                    {selectedTestimonial.isFeatured && (
+                      <Badge variant="default">Destacado</Badge>
+                    )}
+                    {selectedTestimonial.isApproved ? (
+                      <Badge variant="secondary">Aprobado</Badge>
+                    ) : (
+                      <Badge variant="outline">Pendiente</Badge>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700">Fecha de creación</Label>
+                  <p className="mt-1 text-gray-900">{new Date(selectedTestimonial.createdAt).toLocaleDateString('es-ES', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}</p>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Editar Testimonial</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-name">Nombre del Cliente</Label>
+                <Input
+                  id="edit-name"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Nombre del cliente"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="edit-rating">Calificación</Label>
+                <div className="flex items-center gap-2 mt-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setEditRating(star)}
+                      className="focus:outline-none"
+                    >
+                      <Star
+                        className={`h-6 w-6 ${
+                          star <= editRating
+                            ? "fill-yellow-400 text-yellow-400"
+                            : "text-gray-300"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 text-sm text-gray-600">({editRating}/5)</span>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="edit-content">Contenido</Label>
+                <Textarea
+                  id="edit-content"
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  placeholder="Contenido del testimonial"
+                  rows={4}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setEditDialogOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleSaveEdit}
+                  disabled={editMutation.isPending}
+                >
+                  {editMutation.isPending ? "Guardando..." : "Guardar Cambios"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
