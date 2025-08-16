@@ -564,9 +564,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         repliedBy: (req as any).userId,
       });
 
-      // TODO: Send email with reply (implement email service)
-      // This would require an email service like SendGrid, NodeMailer, etc.
-      console.log(`Would send email reply to ${originalMessage.email}:`, reply);
+      // Send email with reply
+      try {
+        const { sendContactReply } = await import('./email');
+        const emailSent = await sendContactReply(
+          originalMessage.email,
+          originalMessage.subject,
+          reply
+        );
+        
+        if (emailSent) {
+          console.log(`Email reply sent successfully to ${originalMessage.email}`);
+        } else {
+          console.log(`Failed to send email reply to ${originalMessage.email}`);
+        }
+      } catch (emailError) {
+        console.error('Error sending email reply:', emailError);
+      }
 
       res.json(updatedMessage);
     } catch (error) {
