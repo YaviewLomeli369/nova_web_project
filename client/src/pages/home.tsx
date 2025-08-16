@@ -125,7 +125,7 @@ export default function Home() {
           </p>
           
           {/* Elementos adicionales para edición de estilo */}
-          {/* <div 
+          <div 
             className="mb-4 text-sm"
             data-editable="color"
             data-label="Color Principal del Tema"
@@ -143,7 +143,7 @@ export default function Home() {
             style={{ backgroundColor: '#EFF6FF', color: '#1E40AF' }}
           >
             Elemento con fondo personalizable
-          </div> */}
+          </div>
           <div 
             className="space-x-4"
             data-editable="margin"
