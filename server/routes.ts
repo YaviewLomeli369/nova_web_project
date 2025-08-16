@@ -752,12 +752,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/reservations/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
     try {
       const { id } = req.params;
-      const updatedReservation = await storage.updateReservation(id, req.body);
+      console.log('Updating reservation:', id, 'with data:', JSON.stringify(req.body, null, 2));
+      
+      // Clean the update data - remove read-only fields
+      const { id: bodyId, createdAt, updatedAt, userId, ...cleanData } = req.body;
+      
+      // Ensure date is properly formatted
+      if (cleanData.date && typeof cleanData.date === 'string') {
+        cleanData.date = new Date(cleanData.date);
+      }
+      
+      console.log('Clean data for update:', JSON.stringify(cleanData, null, 2));
+      
+      const updatedReservation = await storage.updateReservation(id, cleanData);
       if (!updatedReservation) {
         return res.status(404).json({ message: "Reservation not found" });
       }
       res.json(updatedReservation);
     } catch (error) {
+      console.error('Error updating reservation:', error);
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
     }
   });

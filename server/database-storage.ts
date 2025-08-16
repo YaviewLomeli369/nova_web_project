@@ -834,11 +834,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateReservation(id: string, updates: Partial<Reservation>): Promise<Reservation | undefined> {
-    const [updatedReservation] = await db.update(schema.reservations)
-      .set(updates)
-      .where(eq(schema.reservations.id, id))
-      .returning();
-    return updatedReservation;
+    try {
+      console.log('Database updateReservation:', id, updates);
+      
+      // Ensure we're only updating allowed fields
+      const allowedFields = ['name', 'email', 'phone', 'service', 'date', 'timeSlot', 'status', 'notes'];
+      const cleanUpdates = Object.fromEntries(
+        Object.entries(updates).filter(([key]) => allowedFields.includes(key))
+      );
+      
+      console.log('Clean updates for DB:', cleanUpdates);
+      
+      const [updatedReservation] = await db.update(schema.reservations)
+        .set({
+          ...cleanUpdates,
+          updatedAt: new Date()
+        })
+        .where(eq(schema.reservations.id, id))
+        .returning();
+      return updatedReservation;
+    } catch (error) {
+      console.error('Database error updating reservation:', error);
+      throw error;
+    }
   }
 
   async deleteReservation(id: string): Promise<boolean> {

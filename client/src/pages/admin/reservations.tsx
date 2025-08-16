@@ -58,6 +58,7 @@ export default function AdminReservations() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("all");
   const [editingReservation, setEditingReservation] = useState<Reservation | null>(null);
+  const [availableSlotsForEdit, setAvailableSlotsForEdit] = useState<string[]>([]);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newReservation, setNewReservation] = useState({
     name: "",
@@ -213,6 +214,24 @@ export default function AdminReservations() {
   const handleDeleteReservation = (id: string) => {
     if (confirm("¿Estás seguro de que quieres eliminar esta reserva?")) {
       deleteReservationMutation.mutate(id);
+    }
+  };
+
+  const fetchAvailableSlotsForEdit = async (date: string) => {
+    try {
+      const response = await fetch(`/api/reservations/available-slots/${date}`);
+      const data = await response.json();
+      setAvailableSlotsForEdit(data.availableSlots || []);
+    } catch (error) {
+      console.error('Error fetching available slots:', error);
+      setAvailableSlotsForEdit([]);
+    }
+  };
+
+  const handleEditDateChange = (date: string) => {
+    if (editingReservation) {
+      setEditingReservation({...editingReservation, date: date as any});
+      fetchAvailableSlotsForEdit(date);
     }
   };
 
@@ -450,7 +469,16 @@ export default function AdminReservations() {
                             Cancelar
                           </DropdownMenuItem>
                           <DropdownMenuItem 
-                            onClick={() => setEditingReservation(reservation)}
+                            onClick={() => {
+                              setEditingReservation(reservation);
+                              // Load available slots for the reservation date
+                              if (reservation.date) {
+                                const dateString = typeof reservation.date === 'string' 
+                                  ? reservation.date 
+                                  : reservation.date.toISOString().split('T')[0];
+                                fetchAvailableSlotsForEdit(dateString);
+                              }
+                            }}
                           >
                             <Edit className="mr-2 h-4 w-4" />
                             Editar
@@ -692,19 +720,39 @@ export default function AdminReservations() {
                       id="edit-date"
                       type="date"
                       value={typeof editingReservation.date === 'string' ? editingReservation.date : editingReservation.date?.toISOString().split('T')[0] || ""}
-                      onChange={(e) => setEditingReservation({...editingReservation, date: e.target.value as any})}
+                      onChange={(e) => handleEditDateChange(e.target.value)}
                       required
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="edit-timeSlot">Horario *</Label>
-                    <Input
-                      id="edit-timeSlot"
-                      value={editingReservation.timeSlot}
-                      onChange={(e) => setEditingReservation({...editingReservation, timeSlot: e.target.value})}
-                      placeholder="HH:MM"
-                      required
-                    />
+                    <Select 
+                      value={editingReservation.timeSlot || ""} 
+                      onValueChange={(value) => setEditingReservation({...editingReservation, timeSlot: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecciona un horario" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/* Include current slot even if not in available slots */}
+                        {editingReservation.timeSlot && !availableSlotsForEdit.includes(editingReservation.timeSlot) && (
+                          <SelectItem value={editingReservation.timeSlot}>
+                            {editingReservation.timeSlot} (actual)
+                          </SelectItem>
+                        )}
+                        {availableSlotsForEdit.map((slot) => (
+                          <SelectItem key={slot} value={slot}>
+                            <div className="flex items-center gap-2">
+                              <Clock className="w-4 h-4" />
+                              {slot}
+                            </div>
+                          </SelectItem>
+                        ))}
+                        {availableSlotsForEdit.length === 0 && !editingReservation.timeSlot && (
+                          <SelectItem value="no-slots" disabled>No hay horarios disponibles</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
@@ -746,18 +794,11 @@ export default function AdminReservations() {
               <Button 
                 onClick={() => {
                   if (editingReservation) {
+                    // Clean data for update - remove read-only fields
+                    const { id, createdAt, updatedAt, userId, ...cleanData } = editingReservation;
                     updateReservationMutation.mutate({
                       id: editingReservation.id,
-                      data: {
-                        name: editingReservation.name,
-                        email: editingReservation.email,
-                        phone: editingReservation.phone,
-                        service: editingReservation.service,
-                        date: editingReservation.date,
-                        timeSlot: editingReservation.timeSlot,
-                        status: editingReservation.status,
-                        notes: editingReservation.notes,
-                      }
+                      data: cleanData
                     });
                   }
                 }}
