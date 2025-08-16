@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import type { Reservation } from "@shared/schema";
+import type { Reservation, ReservationSettings } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminReservations() {
@@ -60,15 +60,17 @@ export default function AdminReservations() {
   const [editingReservation, setEditingReservation] = useState<Reservation | null>(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newReservation, setNewReservation] = useState({
-    customerName: "",
-    customerEmail: "",
-    customerPhone: "",
+    name: "",
+    email: "",
+    phone: "",
     service: "",
     date: "",
-    time: "",
+    timeSlot: "",
     notes: "",
     status: "pending" as const
   });
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -76,6 +78,26 @@ export default function AdminReservations() {
   const { data: reservations, isLoading } = useQuery<Reservation[]>({
     queryKey: ["/api/reservations"],
   });
+
+  const { data: reservationSettings } = useQuery<ReservationSettings>({
+    queryKey: ["/api/reservation-settings"],
+  });
+
+  const { data: slotsData } = useQuery({
+    queryKey: ["/api/reservations/available-slots", selectedDate],
+    enabled: !!selectedDate,
+    queryFn: async () => {
+      if (!selectedDate) return null;
+      const response = await fetch(`/api/reservations/available-slots/${selectedDate}`);
+      return response.json();
+    }
+  });
+
+  useEffect(() => {
+    if (slotsData?.availableSlots) {
+      setAvailableSlots(slotsData.availableSlots);
+    }
+  }, [slotsData]);
 
   const createReservationMutation = useMutation({
     mutationFn: async (reservationData: typeof newReservation) => {
@@ -88,15 +110,17 @@ export default function AdminReservations() {
       queryClient.invalidateQueries({ queryKey: ["/api/reservations"] });
       setShowCreateDialog(false);
       setNewReservation({
-        customerName: "",
-        customerEmail: "",
-        customerPhone: "",
+        name: "",
+        email: "",
+        phone: "",
         service: "",
         date: "",
-        time: "",
+        timeSlot: "",
         notes: "",
         status: "pending"
       });
+      setSelectedDate("");
+      setAvailableSlots([]);
       toast({ title: "Reserva creada correctamente" });
     },
   });
@@ -128,8 +152,8 @@ export default function AdminReservations() {
   });
 
   const filteredReservations = reservations?.filter(reservation => {
-    const matchesSearch = reservation.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         reservation.customerEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = reservation.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         reservation.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          reservation.service?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = statusFilter === "all" || reservation.status === statusFilter;
@@ -161,7 +185,22 @@ export default function AdminReservations() {
 
   const handleCreateReservation = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!newReservation.name || !newReservation.email || !newReservation.date || !newReservation.timeSlot) {
+      toast({
+        variant: "destructive",
+        title: "Campos requeridos",
+        description: "Por favor complete todos los campos obligatorios"
+      });
+      return;
+    }
+
     createReservationMutation.mutate(newReservation);
+  };
+
+  const handleDateChange = (date: string) => {
+    setSelectedDate(date);
+    setNewReservation(prev => ({ ...prev, date, timeSlot: "" }));
   };
 
   const handleUpdateStatus = (reservation: Reservation, status: string) => {
@@ -360,10 +399,10 @@ export default function AdminReservations() {
                   <TableRow key={reservation.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{reservation.customerName}</div>
-                        <div className="text-sm text-gray-500">{reservation.customerEmail}</div>
-                        {reservation.customerPhone && (
-                          <div className="text-sm text-gray-500">{reservation.customerPhone}</div>
+                        <div className="font-medium">{reservation.name}</div>
+                        <div className="text-sm text-gray-500">{reservation.email}</div>
+                        {reservation.phone && (
+                          <div className="text-sm text-gray-500">{reservation.phone}</div>
                         )}
                       </div>
                     </TableCell>
@@ -372,7 +411,7 @@ export default function AdminReservations() {
                     <TableCell>
                       <div className="flex items-center space-x-1">
                         <Clock className="h-4 w-4 text-gray-400" />
-                        <span>{reservation.time}</span>
+                        <span>{reservation.timeSlot}</span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -446,22 +485,22 @@ export default function AdminReservations() {
             <form onSubmit={handleCreateReservation} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="customerName">Nombre del Cliente</Label>
+                  <Label htmlFor="name">Nombre del Cliente *</Label>
                   <Input
-                    id="customerName"
-                    value={newReservation.customerName}
-                    onChange={(e) => setNewReservation({...newReservation, customerName: e.target.value})}
+                    id="name"
+                    value={newReservation.name}
+                    onChange={(e) => setNewReservation({...newReservation, name: e.target.value})}
                     placeholder="Nombre completo"
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="customerEmail">Email del Cliente</Label>
+                  <Label htmlFor="email">Email del Cliente *</Label>
                   <Input
-                    id="customerEmail"
+                    id="email"
                     type="email"
-                    value={newReservation.customerEmail}
-                    onChange={(e) => setNewReservation({...newReservation, customerEmail: e.target.value})}
+                    value={newReservation.email}
+                    onChange={(e) => setNewReservation({...newReservation, email: e.target.value})}
                     placeholder="cliente@email.com"
                     required
                   />
@@ -470,51 +509,91 @@ export default function AdminReservations() {
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="customerPhone">Teléfono</Label>
+                  <Label htmlFor="phone">Teléfono</Label>
                   <Input
-                    id="customerPhone"
-                    value={newReservation.customerPhone}
-                    onChange={(e) => setNewReservation({...newReservation, customerPhone: e.target.value})}
+                    id="phone"
+                    value={newReservation.phone}
+                    onChange={(e) => setNewReservation({...newReservation, phone: e.target.value})}
                     placeholder="+52 123 456 7890"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="service">Servicio</Label>
-                  <Input
-                    id="service"
-                    value={newReservation.service}
-                    onChange={(e) => setNewReservation({...newReservation, service: e.target.value})}
-                    placeholder="Tipo de servicio"
-                    required
-                  />
+                  <Label htmlFor="service">Tipo de servicio</Label>
+                  <Select 
+                    value={newReservation.service} 
+                    onValueChange={(value) => setNewReservation({...newReservation, service: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccione un servicio" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(reservationSettings?.allowedServices as string[] || []).map((service: string) => (
+                        <SelectItem key={service} value={service}>{service}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="date">Fecha</Label>
+                  <Label htmlFor="date">Fecha *</Label>
                   <Input
                     id="date"
                     type="date"
-                    value={newReservation.date}
-                    onChange={(e) => setNewReservation({...newReservation, date: e.target.value})}
+                    value={selectedDate}
+                    onChange={(e) => handleDateChange(e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
+                    max={(() => {
+                      const maxDays = reservationSettings?.maxAdvanceDays || 30;
+                      const maxDate = new Date();
+                      maxDate.setDate(maxDate.getDate() + maxDays);
+                      return maxDate.toISOString().split('T')[0];
+                    })()}
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="time">Hora</Label>
-                  <Input
-                    id="time"
-                    type="time"
-                    value={newReservation.time}
-                    onChange={(e) => setNewReservation({...newReservation, time: e.target.value})}
-                    required
-                  />
+                  <Label htmlFor="timeSlot">Hora disponible *</Label>
+                  <Select 
+                    value={newReservation.timeSlot} 
+                    onValueChange={(value) => setNewReservation({...newReservation, timeSlot: value})}
+                    disabled={!selectedDate}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={selectedDate ? "Seleccione una hora" : "Primero seleccione una fecha"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableSlots.length > 0 ? (
+                        availableSlots.map((slot) => (
+                          <SelectItem key={slot} value={slot}>
+                            <div className="flex items-center gap-2">
+                              <Clock className="w-4 h-4" />
+                              {slot}
+                            </div>
+                          </SelectItem>
+                        ))
+                      ) : selectedDate ? (
+                        <SelectItem value="no-slots" disabled>No hay horarios disponibles</SelectItem>
+                      ) : null}
+                    </SelectContent>
+                  </Select>
+                  {selectedDate && availableSlots.length === 0 && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      No hay horarios disponibles para esta fecha.
+                    </p>
+                  )}
+                  {selectedDate && availableSlots.length > 0 && (
+                    <p className="text-sm text-green-600 mt-1 flex items-center gap-1">
+                      <CheckCircle className="w-4 h-4" />
+                      {availableSlots.length} horarios disponibles
+                    </p>
+                  )}
                 </div>
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="notes">Notas</Label>
+                <Label htmlFor="notes">Notas adicionales</Label>
                 <Textarea
                   id="notes"
                   value={newReservation.notes}
@@ -529,7 +608,11 @@ export default function AdminReservations() {
               <Button type="button" variant="outline" onClick={() => setShowCreateDialog(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleCreateReservation} disabled={createReservationMutation.isPending}>
+              <Button 
+                type="submit" 
+                onClick={handleCreateReservation} 
+                disabled={createReservationMutation.isPending || !newReservation.timeSlot}
+              >
                 {createReservationMutation.isPending ? "Creando..." : "Crear Reserva"}
               </Button>
             </DialogFooter>
