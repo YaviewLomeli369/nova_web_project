@@ -407,16 +407,16 @@ export default function AdminReservations() {
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">{reservation.service}</TableCell>
-                    <TableCell>{formatDate(reservation.date)}</TableCell>
+                    <TableCell>{typeof reservation.date === 'string' ? formatDate(reservation.date) : ''}</TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-1">
                         <Clock className="h-4 w-4 text-gray-400" />
-                        <span>{reservation.timeSlot}</span>
+                        <span>{reservation.timeSlot || ''}</span>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant={getStatusColor(reservation.status) as any} className="flex items-center space-x-1">
-                        {getStatusIcon(reservation.status)}
+                        {getStatusIcon(reservation.status || "pending")}
                         <span className="capitalize">{reservation.status}</span>
                       </Badge>
                     </TableCell>
@@ -668,14 +668,14 @@ export default function AdminReservations() {
                   <div className="space-y-2">
                     <Label htmlFor="edit-service">Servicio *</Label>
                     <Select 
-                      value={editingReservation.service} 
+                      value={editingReservation.service || ""} 
                       onValueChange={(value) => setEditingReservation({...editingReservation, service: value})}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Selecciona un servicio" />
                       </SelectTrigger>
                       <SelectContent>
-                        {reservationSettings?.services?.map((service: string) => (
+                        {(reservationSettings?.allowedServices as string[] || []).map((service: string) => (
                           <SelectItem key={service} value={service}>
                             {service}
                           </SelectItem>
@@ -691,8 +691,8 @@ export default function AdminReservations() {
                     <Input
                       id="edit-date"
                       type="date"
-                      value={editingReservation.date}
-                      onChange={(e) => setEditingReservation({...editingReservation, date: e.target.value})}
+                      value={typeof editingReservation.date === 'string' ? editingReservation.date : editingReservation.date?.toISOString().split('T')[0] || ""}
+                      onChange={(e) => setEditingReservation({...editingReservation, date: e.target.value as any})}
                       required
                     />
                   </div>
@@ -711,7 +711,7 @@ export default function AdminReservations() {
                 <div className="space-y-2">
                   <Label htmlFor="edit-status">Estado</Label>
                   <Select 
-                    value={editingReservation.status} 
+                    value={editingReservation.status || ""} 
                     onValueChange={(value) => setEditingReservation({...editingReservation, status: value})}
                   >
                     <SelectTrigger>
