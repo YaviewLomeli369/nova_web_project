@@ -618,6 +618,156 @@ export default function AdminReservations() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Edit Reservation Dialog */}
+        <Dialog open={!!editingReservation} onOpenChange={() => setEditingReservation(null)}>
+          <DialogContent className="sm:max-w-[600px]">
+            <DialogHeader>
+              <DialogTitle>Editar Reserva</DialogTitle>
+              <DialogDescription>
+                Modifica los detalles de la reserva
+              </DialogDescription>
+            </DialogHeader>
+            
+            {editingReservation && (
+              <form className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-name">Nombre del Cliente *</Label>
+                    <Input
+                      id="edit-name"
+                      value={editingReservation.name}
+                      onChange={(e) => setEditingReservation({...editingReservation, name: e.target.value})}
+                      placeholder="Nombre completo"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-email">Email del Cliente *</Label>
+                    <Input
+                      id="edit-email"
+                      type="email"
+                      value={editingReservation.email}
+                      onChange={(e) => setEditingReservation({...editingReservation, email: e.target.value})}
+                      placeholder="cliente@email.com"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-phone">Teléfono</Label>
+                    <Input
+                      id="edit-phone"
+                      value={editingReservation.phone || ""}
+                      onChange={(e) => setEditingReservation({...editingReservation, phone: e.target.value})}
+                      placeholder="Número de teléfono"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-service">Servicio *</Label>
+                    <Select 
+                      value={editingReservation.service} 
+                      onValueChange={(value) => setEditingReservation({...editingReservation, service: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecciona un servicio" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {reservationSettings?.services?.map((service: string) => (
+                          <SelectItem key={service} value={service}>
+                            {service}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-date">Fecha *</Label>
+                    <Input
+                      id="edit-date"
+                      type="date"
+                      value={editingReservation.date}
+                      onChange={(e) => setEditingReservation({...editingReservation, date: e.target.value})}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-timeSlot">Horario *</Label>
+                    <Input
+                      id="edit-timeSlot"
+                      value={editingReservation.timeSlot}
+                      onChange={(e) => setEditingReservation({...editingReservation, timeSlot: e.target.value})}
+                      placeholder="HH:MM"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="edit-status">Estado</Label>
+                  <Select 
+                    value={editingReservation.status} 
+                    onValueChange={(value) => setEditingReservation({...editingReservation, status: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pendiente</SelectItem>
+                      <SelectItem value="confirmed">Confirmada</SelectItem>
+                      <SelectItem value="completed">Completada</SelectItem>
+                      <SelectItem value="cancelled">Cancelada</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="edit-notes">Notas adicionales</Label>
+                  <Textarea
+                    id="edit-notes"
+                    value={editingReservation.notes || ""}
+                    onChange={(e) => setEditingReservation({...editingReservation, notes: e.target.value})}
+                    placeholder="Notas adicionales..."
+                    rows={3}
+                  />
+                </div>
+              </form>
+            )}
+            
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingReservation(null)}>
+                Cancelar
+              </Button>
+              <Button 
+                onClick={() => {
+                  if (editingReservation) {
+                    updateReservationMutation.mutate({
+                      id: editingReservation.id,
+                      data: {
+                        name: editingReservation.name,
+                        email: editingReservation.email,
+                        phone: editingReservation.phone,
+                        service: editingReservation.service,
+                        date: editingReservation.date,
+                        timeSlot: editingReservation.timeSlot,
+                        status: editingReservation.status,
+                        notes: editingReservation.notes,
+                      }
+                    });
+                  }
+                }}
+                disabled={updateReservationMutation.isPending}
+              >
+                {updateReservationMutation.isPending ? "Actualizando..." : "Actualizar Reserva"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );
