@@ -43,6 +43,30 @@ const sessions = new Map<string, string>(); // sessionId -> userId
 // Security codes for admin creation (stored in memory)
 const adminCreationCodes = new Map<string, { email: string; expiresAt: number; used: boolean }>();
 
+// Middleware para verificar permisos
+function requireSuperuser(req: any, res: any, next: any) {
+  if (!req.user || req.user.role !== 'superuser') {
+    return res.status(403).json({ message: "Se requieren permisos de superuser" });
+  }
+  next();
+}
+
+function requireModuleActive(moduleName: string) {
+  return async (req: any, res: any, next: any) => {
+    try {
+      const config = await storage.getConfig();
+      const modules = config?.config?.frontpage?.modulos || {};
+      
+      if (!modules[moduleName]?.activo) {
+        return res.status(403).json({ message: `El módulo ${moduleName} no está activo` });
+      }
+      next();
+    } catch (error) {
+      return res.status(500).json({ message: "Error verificando estado del módulo" });
+    }
+  };
+}
+
 function generateSessionId(): string {
   return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 }
@@ -250,7 +274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(config);
   });
 
-  app.put("/api/config", requireAuth, requireRole(['superuser', 'admin']), async (req, res) => {
+  app.put("/api/config", requireAuth, requireSuperuser, async (req, res) => {
     try {
       const config = await storage.getSiteConfig();
       if (!config) {
@@ -269,12 +293,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Users routes - temporarily remove auth for development
-  app.get("/api/users", async (req, res) => {
+  app.get("/api/users", requireAuth, requireSuperuser, async (req, res) => {
     const users = await storage.getAllUsers();
     res.json(users.map(user => ({ ...user, password: undefined })));
   });
 
-  app.put("/api/users/:id", async (req, res) => {
+  app.put("/api/users/:id", requireAuth, requireSuperuser, async (req, res) => {
     try {
       const { id } = req.params;
       const updatedUser = await storage.updateUser(id, req.body);
@@ -303,7 +327,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/testimonials/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/testimonials/:id", requireAuth, requireModuleActive('testimonios'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedTestimonial = await storage.updateTestimonial(id, req.body);
@@ -316,7 +340,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/testimonials/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/testimonials/:id", requireAuth, requireModuleActive('testimonios'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteTestimonial(id);
     if (!deleted) {
@@ -331,7 +355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(categories);
   });
 
-  app.post("/api/faq-categories", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/faq-categories", requireAuth, requireModuleActive('faqs'), async (req, res) => {
     try {
       const categoryData = insertFaqCategorySchema.parse(req.body);
       const category = await storage.createFaqCategory(categoryData);
@@ -341,7 +365,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/faq-categories/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/faq-categories/:id", requireAuth, requireModuleActive('faqs'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedCategory = await storage.updateFaqCategory(id, req.body);
@@ -354,7 +378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/faq-categories/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/faq-categories/:id", requireAuth, requireModuleActive('faqs'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteFaqCategory(id);
     if (!deleted) {
@@ -377,7 +401,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(faqs);
   });
 
-  app.post("/api/faqs", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/faqs", requireAuth, requireModuleActive('faqs'), async (req, res) => {
     try {
       const faqData = insertFaqSchema.parse(req.body);
       const faq = await storage.createFaq(faqData);
@@ -387,7 +411,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/faqs/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/faqs/:id", requireAuth, requireModuleActive('faqs'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedFaq = await storage.updateFaq(id, req.body);
@@ -436,7 +460,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/faqs/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/faqs/:id", requireAuth, requireModuleActive('faqs'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteFaq(id);
     if (!deleted) {
@@ -461,7 +485,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/contact/messages/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/contact/messages/:id", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedMessage = await storage.updateContactMessage(id, req.body);
@@ -474,7 +498,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/contact/messages/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/contact/messages/:id", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteContactMessage(id);
     if (!deleted) {
@@ -484,7 +508,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Mark message as read
-  app.put("/api/contact/messages/:id/read", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/contact/messages/:id/read", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedMessage = await storage.updateContactMessage(id, { isRead: true });
@@ -498,7 +522,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Mark message as unread
-  app.put("/api/contact/messages/:id/unread", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/contact/messages/:id/unread", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedMessage = await storage.updateContactMessage(id, { isRead: false });
@@ -512,7 +536,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Archive message
-  app.put("/api/contact/messages/:id/archive", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/contact/messages/:id/archive", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedMessage = await storage.updateContactMessage(id, { isArchived: true });
@@ -526,7 +550,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Unarchive message
-  app.put("/api/contact/messages/:id/unarchive", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/contact/messages/:id/unarchive", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedMessage = await storage.updateContactMessage(id, { isArchived: false });
@@ -540,7 +564,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reply to message
-  app.post("/api/contact/messages/:id/reply", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.post("/api/contact/messages/:id/reply", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const { id } = req.params;
       const { reply } = req.body;
@@ -595,7 +619,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(info);
   });
 
-  app.put("/api/contact/info", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/contact/info", requireAuth, requireModuleActive('contacto'), async (req, res) => {
     try {
       const info = await storage.getContactInfo();
       let updatedInfo;
@@ -619,7 +643,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(sections);
   });
 
-  app.post("/api/sections", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/sections", requireAuth, requireSuperuser, async (req, res) => {
     try {
       const sectionData = insertSectionSchema.parse(req.body);
       const section = await storage.createSection(sectionData);
@@ -629,7 +653,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/sections/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/sections/:id", requireAuth, requireSuperuser, async (req, res) => {
     try {
       const { id } = req.params;
       const updatedSection = await storage.updateSection(id, req.body);
@@ -642,7 +666,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/sections/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/sections/:id", requireAuth, requireSuperuser, async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteSection(id);
     if (!deleted) {
@@ -652,7 +676,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reservations routes
-  app.get("/api/reservations", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.get("/api/reservations", requireAuth, requireModuleActive('reservas'), async (req, res) => {
     const reservations = await storage.getAllReservations();
     res.json(reservations);
   });
@@ -701,7 +725,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get available time slots for a specific date
-  app.get("/api/reservations/available-slots/:date", async (req, res) => {
+  app.get("/api/reservations/available-slots/:date", requireModuleActive('reservas'), async (req, res) => {
     try {
       const { date } = req.params;
       const settings = await storage.getReservationSettings();
@@ -749,7 +773,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/reservations/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/reservations/:id", requireAuth, requireModuleActive('reservas'), async (req, res) => {
     try {
       const { id } = req.params;
       console.log('Updating reservation:', id, 'with data:', JSON.stringify(req.body, null, 2));
@@ -775,7 +799,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/reservations/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/reservations/:id", requireAuth, requireModuleActive('reservas'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteReservation(id);
     if (!deleted) {
@@ -794,7 +818,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/reservation-settings", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/reservation-settings", requireAuth, requireModuleActive('reservas'), async (req, res) => {
     try {
       const settingsData = insertReservationSettingsSchema.parse(req.body);
       const settings = await storage.updateReservationSettings(settingsData);
@@ -810,7 +834,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(posts);
   });
 
-  app.post("/api/blog", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/blog", requireAuth, requireModuleActive('blog'), async (req, res) => {
     try {
       // Clean and prepare post data
       const cleanData = { ...req.body };
@@ -843,7 +867,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/blog/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/blog/:id", requireAuth, requireModuleActive('blog'), async (req, res) => {
     try {
       const { id } = req.params;
       // Clean the data and ensure proper types - remove timestamp fields and other computed fields
@@ -873,7 +897,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/blog/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/blog/:id", requireAuth, requireModuleActive('blog'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteBlogPost(id);
     if (!deleted) {
@@ -910,7 +934,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(categories);
   });
 
-  app.post("/api/store/categories", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/store/categories", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const categoryData = insertProductCategorySchema.parse(req.body);
       const category = await storage.createProductCategory(categoryData);
@@ -920,7 +944,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/store/categories/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/store/categories/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedCategory = await storage.updateProductCategory(id, req.body);
@@ -933,7 +957,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/store/categories/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/store/categories/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteProductCategory(id);
     if (!deleted) {
@@ -1006,7 +1030,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(normalizedProduct);
   });
 
-  app.post("/api/store/products", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/store/products", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const productData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(productData);
@@ -1065,7 +1089,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/store/products/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/store/products/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedProduct = await storage.updateProduct(id, req.body);
@@ -1123,7 +1147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/store/products/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/store/products/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteProduct(id);
     if (!deleted) {
@@ -1139,7 +1163,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(variants);
   });
 
-  app.post("/api/store/products/:productId/variants", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/store/products/:productId/variants", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { productId } = req.params;
       const variantData = insertProductVariantSchema.parse({ ...req.body, productId });
@@ -1150,7 +1174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/store/variants/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/store/variants/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedVariant = await storage.updateProductVariant(id, req.body);
@@ -1163,7 +1187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/store/variants/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.delete("/api/store/variants/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const { id } = req.params;
     const deleted = await storage.deleteProductVariant(id);
     if (!deleted) {
@@ -1173,13 +1197,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Inventory
-  app.get("/api/store/inventory", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.get("/api/store/inventory", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const { productId } = req.query;
     const movements = await storage.getInventoryMovements(productId as string);
     res.json(movements);
   });
 
-  app.post("/api/store/inventory", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.post("/api/store/inventory", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const movementData = insertInventoryMovementSchema.parse({
         ...req.body,
@@ -1202,7 +1226,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/store/inventory/low-stock", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.get("/api/store/inventory/low-stock", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const products = await storage.getLowStockProducts();
     res.json(products);
   });
@@ -1257,7 +1281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Orders
-  app.get("/api/store/orders", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.get("/api/store/orders", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const orders = await storage.getAllOrders();
     res.json(orders);
   });
@@ -1312,7 +1336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/store/orders/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/store/orders/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedOrder = await storage.updateOrder(id, req.body);
@@ -1325,7 +1349,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/store/orders/:id/status", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/store/orders/:id/status", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const { status } = req.body;
@@ -1359,7 +1383,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Customers
-  app.get("/api/store/customers", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.get("/api/store/customers", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     const customers = await storage.getAllCustomers();
     res.json(customers);
   });
@@ -1495,7 +1519,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(shipments);
   });
 
-  app.post("/api/store/shipments", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.post("/api/store/shipments", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const shipmentData = insertShipmentSchema.parse(req.body);
       const shipment = await storage.createShipment(shipmentData);
@@ -1505,7 +1529,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/store/shipments/:id", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+  app.put("/api/store/shipments/:id", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const updatedShipment = await storage.updateShipment(id, req.body);
@@ -1519,7 +1543,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Store Analytics and Stats (Admin only)
-  app.get("/api/store/stats", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.get("/api/store/stats", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const [
         totalProducts,
@@ -1724,7 +1748,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get upload URL for objects
-  app.post("/api/objects/upload", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.post("/api/objects/upload", requireAuth, requireSuperuser, async (req, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
@@ -1736,7 +1760,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update product with image URL after upload
-  app.put("/api/store/products/:id/image", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+  app.put("/api/store/products/:id/image", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { id } = req.params;
       const { imageURL } = req.body;
@@ -1829,7 +1853,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // =================== STRIPE PAYMENT API ROUTES ===================
 
   // Payment Configuration Routes
-  app.get("/api/payment-config", requireAuth, requireRole(["superuser", "admin"]), async (req, res) => {
+  app.get("/api/payment-config", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const config = await storage.getPaymentConfig();
       // Don't expose secret key in response unless it's just to check if it exists
@@ -1848,7 +1872,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/payment-config", requireAuth, requireRole(["superuser", "admin"]), async (req, res) => {
+  app.put("/api/payment-config", requireAuth, requireModuleActive('tienda'), async (req, res) => {
     try {
       const { stripePublicKey, stripeSecretKey, isActive } = req.body;
       

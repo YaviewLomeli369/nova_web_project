@@ -23,38 +23,71 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
 
 interface SidebarItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   section?: string;
+  requiredRole?: 'superuser' | 'admin' | 'staff';
+  requiredModule?: string;
 }
 
 const sidebarItems: SidebarItem[] = [
   { href: "/admin", label: "Dashboard", icon: BarChart3 },
-  { href: "/admin/modules", label: "Módulos", icon: Puzzle, section: "Configuración" },
-  { href: "/admin/appearance", label: "Apariencia", icon: Palette, section: "Configuración" },
-  { href: "/admin/users", label: "Usuarios", icon: Users, section: "Configuración" },
-  { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido" },
-  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido" },
-  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido" },
-  { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido" },
-  { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio" },
-  { href: "/admin/orders", label: "Pedidos", icon: Package, section: "Módulos de Negocio" },
-  { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio" },
-  { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio" },
-  { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio" },
-  { href: "/admin/contact", label: "Contacto", icon: MessageSquare, section: "Módulos de Negocio" },
-  { href: "/admin/email-config", label: "Config. Email", icon: Mail, section: "Módulos de Negocio" },
+  
+  // Solo superuser puede ver estos
+  { href: "/admin/modules", label: "Módulos", icon: Puzzle, section: "Configuración", requiredRole: "superuser" },
+  { href: "/admin/appearance", label: "Apariencia", icon: Palette, section: "Configuración", requiredRole: "superuser" },
+  { href: "/admin/users", label: "Usuarios", icon: Users, section: "Configuración", requiredRole: "superuser" },
+  { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido", requiredRole: "superuser" },
+  
+  // Módulos que requieren activación por superuser
+  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido", requiredModule: "testimonios" },
+  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido", requiredModule: "faqs" },
+  { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido", requiredModule: "blog" },
+  { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio", requiredModule: "tienda" },
+  { href: "/admin/orders", label: "Pedidos", icon: Package, section: "Módulos de Negocio", requiredModule: "tienda" },
+  { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio", requiredModule: "tienda" },
+  { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio", requiredModule: "reservas" },
+  { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio", requiredModule: "reservas" },
+  { href: "/admin/contact", label: "Contacto", icon: MessageSquare, section: "Módulos de Negocio", requiredModule: "contacto" },
+  { href: "/admin/email-config", label: "Config. Email", icon: Mail, section: "Módulos de Negocio", requiredModule: "contacto" },
 ];
 
 export function AdminSidebar() {
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
-  const groupedItems = sidebarItems.reduce((acc, item) => {
+  // Obtener configuración de módulos
+  const { data: config } = useQuery({
+    queryKey: ["/api/config"],
+  });
+
+  const modules = config?.config?.frontpage?.modulos || {};
+
+  // Filtrar items del sidebar según permisos
+  const filterSidebarItems = (items: SidebarItem[]) => {
+    return items.filter(item => {
+      // Si requiere un rol específico, verificar que el usuario lo tenga
+      if (item.requiredRole && user?.role !== item.requiredRole) {
+        return false;
+      }
+      
+      // Si requiere un módulo, verificar que esté activo
+      if (item.requiredModule && !modules[item.requiredModule]?.activo) {
+        return false;
+      }
+      
+      return true;
+    });
+  };
+
+  const filteredItems = filterSidebarItems(sidebarItems);
+
+  const groupedItems = filteredItems.reduce((acc, item) => {
     const section = item.section || "main";
     if (!acc[section]) acc[section] = [];
     acc[section].push(item);
