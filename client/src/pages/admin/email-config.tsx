@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -49,7 +49,7 @@ export default function AdminEmailConfig() {
   });
 
   // Update form when data loads
-  useState(() => {
+  useEffect(() => {
     if (emailConfig && typeof emailConfig === 'object') {
       setConfig({
         fromEmail: (emailConfig as any).fromEmail || "",
@@ -62,11 +62,23 @@ export default function AdminEmailConfig() {
         isActive: (emailConfig as any).isActive || false,
       });
     }
-  });
+  }, [emailConfig]);
 
   const saveConfigMutation = useMutation({
     mutationFn: async (data: EmailConfig) => {
-      return await apiRequest("PUT", "/api/email/config", data);
+      const token = localStorage.getItem('auth-token');
+      const response = await fetch("/api/email/config", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error("Error al guardar la configuración");
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -86,9 +98,21 @@ export default function AdminEmailConfig() {
 
   const testConnectionMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", "/api/email/test-connection", config);
+      const token = localStorage.getItem('auth-token');
+      const response = await fetch("/api/email/test-connection", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      });
+      if (!response.ok) {
+        throw new Error("Error al probar la conexión");
+      }
+      return response.json();
     },
-    onSuccess: (response) => {
+    onSuccess: () => {
       toast({
         title: "Conexión exitosa",
         description: "La conexión SMTP funciona correctamente.",
@@ -106,11 +130,23 @@ export default function AdminEmailConfig() {
 
   const sendTestEmailMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", "/api/email/send-test", { 
-        to: config.replyToEmail,
-        subject: "Email de prueba - Sistema de contacto",
-        content: "Este es un email de prueba para verificar que la configuración funciona correctamente."
+      const token = localStorage.getItem('auth-token');
+      const response = await fetch("/api/email/send-test", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ 
+          to: config.replyToEmail,
+          subject: "Email de prueba - Sistema de contacto",
+          content: "Este es un email de prueba para verificar que la configuración funciona correctamente."
+        }),
       });
+      if (!response.ok) {
+        throw new Error("Error al enviar email de prueba");
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({

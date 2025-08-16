@@ -569,7 +569,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const { sendContactReply } = await import('./email');
         const emailSent = await sendContactReply(
           originalMessage.email,
-          originalMessage.subject,
+          originalMessage.subject || 'Respuesta a tu consulta',
           reply
         );
         

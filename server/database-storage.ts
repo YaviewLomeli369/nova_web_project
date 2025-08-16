@@ -174,6 +174,11 @@ export interface IStorage {
   getPaymentConfig(): Promise<PaymentConfig | undefined>;
   updatePaymentConfig(config: InsertPaymentConfig): Promise<PaymentConfig>;
   
+  // Email Configuration
+  getEmailConfig(): Promise<EmailConfig | undefined>;
+  updateEmailConfig(config: InsertEmailConfig): Promise<EmailConfig>;
+  updateEmailTestStatus(status: 'success' | 'failed' | 'pending'): Promise<void>;
+  
   // Sections
   getAllSections(): Promise<Section[]>;
   getSection(id: string): Promise<Section | undefined>;
