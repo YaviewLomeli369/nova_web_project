@@ -76,10 +76,10 @@ export default function Testimonials() {
           <p className="text-xl text-gray-600 mb-8">
             Conoce las experiencias de quienes confían en nosotros
           </p>
-          <Button onClick={() => setIsCreateOpen(true)}>
+          {/* <Button onClick={() => setIsCreateOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Compartir tu Experiencia
-          </Button>
+          </Button> */}
         </div>
 
         {isLoading ? (
@@ -136,6 +136,24 @@ export default function Testimonials() {
             </section>
           </div>
         )}
+
+        <div className="container mx-auto px-4 py-16">
+          {/* Header */}
+          <div className="text-center mb-12">
+            {/* <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Testimonios de Nuestros Clientes
+            </h1> */}
+            <p className="text-xl text-gray-600 mb-8">
+              Si eres cliente, comparte tu experiencia con nosotros. Tu testimonial ayudará a otros clientes a tomar una decisión informada.
+            </p>
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Compartir tu Experiencia
+            </Button>
+          </div>
+        </div>
+
+        
 
         {/* Create Testimonial Dialog */}
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
