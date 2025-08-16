@@ -77,7 +77,7 @@ export function InlineEditor({
   };
 
   return (
-    <div className="fixed top-4 right-4 z-50 w-80" style={{ display: 'none' }}>
+    <div className="fixed top-4 right-4 z-50 w-80">
       {/* Toggle Button */}
       <div className="mb-4">
         <Button
