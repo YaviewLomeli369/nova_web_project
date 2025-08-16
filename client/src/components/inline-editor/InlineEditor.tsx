@@ -80,7 +80,7 @@ export function InlineEditor({
     <div className="fixed top-4 right-4 z-50 w-80">
       {/* Toggle Button */}
       <div className="mb-4">
-        {/* <Button
+        <Button
           onClick={toggleEditMode}
           variant={isEditMode ? "destructive" : "default"}
           size="lg"
@@ -97,7 +97,7 @@ export function InlineEditor({
               Modo Edición
             </>
           )}
-        </Button> */}
+        </Button>
       </div>
 
       {/* Editor Panel */}
