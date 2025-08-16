@@ -11,6 +11,10 @@ This is a modular web application system built with React and Express.js that pr
   - Email transporter automatically resets when configuration changes
   - Secure password handling with proper database storage
   - Test connection and send test email functionality
+- **INLINE EDITING BUTTON HIDDEN**: Personalization/inline editing button temporarily hidden from UI
+  - Functionality preserved but not visible to avoid user confusion
+  - Can be re-enabled by modifying canEdit in use-inline-editor.ts and removing display:none from InlineEditor.tsx
+  - User preference: focus on commerce functionality over editing capabilities
 
 ## Previous Changes (August 15, 2025)
 - **E-COMMERCE PLATFORM FULLY FUNCTIONAL**: Complete Stripe integration and automated synchronization

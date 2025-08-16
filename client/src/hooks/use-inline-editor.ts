@@ -24,8 +24,8 @@ export function useInlineEditor(pageId: string) {
   const [editableElements, setEditableElements] = useState<EditableElement[]>([]);
   const [activeElement, setActiveElement] = useState<string | null>(null);
 
-  // Check if user can edit
-  const canEdit = isAuthenticated && (user?.role === 'superuser' || user?.role === 'admin');
+  // Check if user can edit - temporarily disabled for UI cleanup
+  const canEdit = false; // isAuthenticated && (user?.role === 'superuser' || user?.role === 'admin');
 
   // Fetch visual customizations
   const { data: customizations = [] } = useQuery({
