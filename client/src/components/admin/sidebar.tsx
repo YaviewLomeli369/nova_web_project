@@ -31,6 +31,7 @@ interface SidebarItem {
   icon: React.ComponentType<{ className?: string }>;
   section?: string;
   superuserOnly?: boolean;
+  moduleRequired?: string;
 }
 
 const getAllSidebarItems = (): SidebarItem[] => [
@@ -39,15 +40,15 @@ const getAllSidebarItems = (): SidebarItem[] => [
   { href: "/admin/appearance", label: "Apariencia", icon: Palette, section: "Configuración" },
   { href: "/admin/users", label: "Usuarios", icon: Users, section: "Configuración" },
   { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido", superuserOnly: true },
-  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido" },
-  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido" },
-  { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido" },
-  { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio" },
-  { href: "/admin/orders", label: "Pedidos", icon: Package, section: "Módulos de Negocio" },
-  { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio" },
-  { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio" },
-  { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio" },
-  { href: "/admin/contact", label: "Contacto", icon: MessageSquare, section: "Módulos de Negocio" },
+  { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido", moduleRequired: "testimonios" },
+  { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido", moduleRequired: "faqs" },
+  { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido", moduleRequired: "blog" },
+  { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio", moduleRequired: "tienda" },
+  { href: "/admin/orders", label: "Pedidos", icon: Package, section: "Módulos de Negocio", moduleRequired: "tienda" },
+  { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio", moduleRequired: "tienda" },
+  { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio", moduleRequired: "reservas" },
+  { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio", moduleRequired: "reservas" },
+  { href: "/admin/contact", label: "Contacto", icon: MessageSquare, section: "Módulos de Negocio", moduleRequired: "contacto" },
   { href: "/admin/email-config", label: "Config. Email", icon: Mail, section: "Módulos de Negocio" },
 ];
 
@@ -61,12 +62,31 @@ export function AdminSidebar() {
     queryKey: ["/api/auth/me"],
   });
 
-  // Filter items based on user role
+  // Get config to check active modules
+  const { data: config } = useQuery({
+    queryKey: ["/api/config"],
+  });
+
+  // Filter items based on user role and active modules
   const isSuperuser = (currentUser as any)?.role === 'superuser';
+  const modules = config?.config?.frontpage?.modulos || {};
+  
   const sidebarItems = getAllSidebarItems().filter(item => {
-    if (item.superuserOnly && !isSuperuser) {
+    // Superuser sees everything
+    if (isSuperuser) {
+      return true;
+    }
+    
+    // Hide superuser-only items from admin
+    if (item.superuserOnly) {
       return false;
     }
+    
+    // For admin users, check if module is active
+    if (item.moduleRequired) {
+      return modules[item.moduleRequired]?.activo || false;
+    }
+    
     return true;
   });
 
