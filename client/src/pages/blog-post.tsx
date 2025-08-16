@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -6,15 +7,25 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { SEOHead } from "@/components/seo-head";
 import { Card, CardContent } from "@/components/ui/card";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator 
+} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { BlogPost, SiteConfig } from "@shared/schema";
 import { Link } from "wouter";
-import { Calendar, User, Eye, ArrowLeft, Share } from "lucide-react";
+import { Calendar, User, Eye, ArrowLeft, Share, Copy, Check } from "lucide-react";
+import { FaFacebook, FaTwitter, FaLinkedin, FaWhatsapp } from "react-icons/fa";
 
 export default function BlogPost() {
   const [match, params] = useRoute("/blog/:slug");
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   
   const { data: config } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
@@ -42,6 +53,40 @@ export default function BlogPost() {
 
   const configData = config?.config as any;
   const appearance = configData?.appearance || {};
+
+  // Share functionality
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const postTitle = post?.title || '';
+  const postExcerpt = post?.excerpt || '';
+
+  const shareOptions = {
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`,
+    twitter: `https://twitter.com/intent/tweet?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(postTitle)}`,
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(currentUrl)}`,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${postTitle} ${currentUrl}`)}`
+  };
+
+  const handleCopyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(currentUrl);
+      setCopiedUrl(true);
+      toast({
+        title: "¡Enlace copiado!",
+        description: "El enlace del artículo se ha copiado al portapapeles.",
+      });
+      setTimeout(() => setCopiedUrl(false), 2000);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo copiar el enlace. Inténtalo de nuevo.",
+      });
+    }
+  };
+
+  const handleSocialShare = (platform: keyof typeof shareOptions) => {
+    window.open(shareOptions[platform], '_blank', 'width=600,height=400');
+  };
 
   // Increment view count when component mounts
   React.useEffect(() => {
@@ -140,10 +185,41 @@ export default function BlogPost() {
                 </div>
               )}
             </div>
-            <Button variant="outline" className="text-white border-white hover:bg-white hover:text-primary">
-              <Share className="w-4 h-4 mr-2" />
-              Compartir
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="text-white border-white hover:bg-white hover:text-primary">
+                  <Share className="w-4 h-4 mr-2" />
+                  Compartir
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => handleSocialShare('facebook')}>
+                  <FaFacebook className="w-4 h-4 mr-2 text-blue-600" />
+                  Compartir en Facebook
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleSocialShare('twitter')}>
+                  <FaTwitter className="w-4 h-4 mr-2 text-blue-400" />
+                  Compartir en Twitter
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleSocialShare('linkedin')}>
+                  <FaLinkedin className="w-4 h-4 mr-2 text-blue-700" />
+                  Compartir en LinkedIn
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleSocialShare('whatsapp')}>
+                  <FaWhatsapp className="w-4 h-4 mr-2 text-green-500" />
+                  Compartir en WhatsApp
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleCopyUrl}>
+                  {copiedUrl ? (
+                    <Check className="w-4 h-4 mr-2 text-green-500" />
+                  ) : (
+                    <Copy className="w-4 h-4 mr-2" />
+                  )}
+                  {copiedUrl ? "¡Enlace copiado!" : "Copiar enlace"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </section>
