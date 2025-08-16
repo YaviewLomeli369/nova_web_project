@@ -287,6 +287,7 @@ export default function AdminDashboard() {
               onManage={() => window.location.href = "/admin/orders"}
             />
 
+            {isSuperuser && (
             <ModuleCard
               name="Secciones"
               description="Página principal"
@@ -298,6 +299,7 @@ export default function AdminDashboard() {
               isRequired={true}
               onManage={() => window.location.href = "/admin/sections"}
             />
+            )}
           </div>
         </div>
         )}

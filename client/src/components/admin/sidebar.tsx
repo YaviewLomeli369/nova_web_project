@@ -38,7 +38,7 @@ const getAllSidebarItems = (): SidebarItem[] => [
   { href: "/admin/modules", label: "Módulos", icon: Puzzle, section: "Configuración", superuserOnly: true },
   { href: "/admin/appearance", label: "Apariencia", icon: Palette, section: "Configuración" },
   { href: "/admin/users", label: "Usuarios", icon: Users, section: "Configuración" },
-  { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido" },
+  { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido", superuserOnly: true },
   { href: "/admin/testimonials", label: "Testimonios", icon: Quote, section: "Contenido" },
   { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido" },
   { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido" },
