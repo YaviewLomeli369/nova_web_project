@@ -8,9 +8,10 @@ interface FaqItemProps {
   faq: Faq;
   onIncrementViews?: (id: string) => void;
   onVoteHelpful?: (id: string) => void;
+  hasVoted?: boolean;
 }
 
-export function FaqItem({ faq, onIncrementViews, onVoteHelpful }: FaqItemProps) {
+export function FaqItem({ faq, onIncrementViews, onVoteHelpful, hasVoted = false }: FaqItemProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleToggle = () => {
@@ -69,13 +70,14 @@ export function FaqItem({ faq, onIncrementViews, onVoteHelpful }: FaqItemProps) 
             </div>
             
             <Button
-              variant="outline"
+              variant={hasVoted ? "default" : "outline"}
               size="sm"
               onClick={handleVoteHelpful}
+              disabled={hasVoted}
               className="text-xs"
             >
               <ThumbsUp className="h-3 w-3 mr-1" />
-              ¿Te fue útil?
+              {hasVoted ? "¡Votado!" : "¿Te fue útil?"}
             </Button>
           </div>
         </div>

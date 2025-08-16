@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -22,8 +22,22 @@ import { useToast } from "@/hooks/use-toast";
 export default function Faqs() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [votedFaqs, setVotedFaqs] = useState<Set<string>>(new Set());
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  // Load voted FAQs from localStorage on component mount
+  useEffect(() => {
+    const savedVotes = localStorage.getItem('faq-votes');
+    if (savedVotes) {
+      try {
+        const votedIds = JSON.parse(savedVotes);
+        setVotedFaqs(new Set(votedIds));
+      } catch (error) {
+        console.error('Error loading saved votes:', error);
+      }
+    }
+  }, []);
 
   const { data: faqs, isLoading: faqsLoading } = useQuery<Faq[]>({
     queryKey: ["/api/faqs"],
@@ -47,16 +61,35 @@ export default function Faqs() {
 
   const voteHelpfulMutation = useMutation({
     mutationFn: async (faqId: string) => {
+      // Check if user has already voted
+      if (votedFaqs.has(faqId)) {
+        throw new Error("Ya has votado en esta pregunta frecuente.");
+      }
+      
       return await apiRequest(`/api/faqs/${faqId}/vote-helpful`, {
         method: "PUT",
         body: JSON.stringify({}),
       });
     },
-    onSuccess: () => {
+    onSuccess: (data, faqId) => {
+      // Add the FAQ ID to voted set and save to localStorage
+      const newVotedFaqs = new Set(votedFaqs);
+      newVotedFaqs.add(faqId);
+      setVotedFaqs(newVotedFaqs);
+      
+      localStorage.setItem('faq-votes', JSON.stringify([...newVotedFaqs]));
+      
       queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });
       toast({
         title: "¡Gracias por tu voto!",
         description: "Tu voto ha sido registrado correctamente.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Error al votar",
+        description: error instanceof Error ? error.message : "No se pudo registrar tu voto.",
       });
     },
   });
@@ -201,8 +234,9 @@ export default function Faqs() {
                         <FaqItem
                           key={faq.id}
                           faq={faq}
-                          onOpen={() => handleFaqClick(faq.id)}
+                          onIncrementViews={() => handleFaqClick(faq.id)}
                           onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                          hasVoted={votedFaqs.has(faq.id)}
                         />
                       ))}
                     </div>
@@ -222,8 +256,9 @@ export default function Faqs() {
                         <FaqItem
                           key={faq.id}
                           faq={faq}
-                          onOpen={() => handleFaqClick(faq.id)}
+                          onIncrementViews={() => handleFaqClick(faq.id)}
                           onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                          hasVoted={votedFaqs.has(faq.id)}
                         />
                       ))}
                     </div>
@@ -255,8 +290,9 @@ export default function Faqs() {
                     <FaqItem
                       key={faq.id}
                       faq={faq}
-                      onOpen={() => handleFaqClick(faq.id)}
+                      onIncrementViews={() => handleFaqClick(faq.id)}
                       onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                      hasVoted={votedFaqs.has(faq.id)}
                     />
                   ))}
                 </div>
