@@ -27,10 +27,12 @@ import {
 } from "lucide-react";
 import type { SiteConfig, User as UserType } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function AdminDashboard() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
 
   const { data: config } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
@@ -63,6 +65,9 @@ export default function AdminDashboard() {
   const modules = config?.config?.frontpage?.modulos || {};
   const activeModules = Object.values(modules).filter((module: any) => module.activo).length;
   const totalModules = Object.keys(modules).length;
+  
+  // Check if current user is superuser
+  const isSuperuser = currentUser?.role === 'superuser';
 
   const handleModuleToggle = async (moduleKey: string, active: boolean) => {
     if (!config) return;
@@ -147,13 +152,23 @@ export default function AdminDashboard() {
             iconColor="text-primary"
             description="usuarios registrados"
           />
-          <StatsCard
-            title="Módulos Activos"
-            value={`${activeModules}/${totalModules}`}
-            icon={Puzzle}
-            iconColor="text-secondary"
-            description="módulos configurados"
-          />
+          {isSuperuser ? (
+            <StatsCard
+              title="Módulos Activos"
+              value={`${activeModules}/${totalModules}`}
+              icon={Puzzle}
+              iconColor="text-secondary"
+              description="módulos configurados"
+            />
+          ) : (
+            <StatsCard
+              title="Posts del Blog"
+              value={blogPosts?.length?.toString() || "0"}
+              icon={FileText}
+              iconColor="text-secondary"
+              description="artículos publicados"
+            />
+          )}
           <StatsCard
             title="Testimonios"
             value={testimonials?.length?.toString() || "0"}
@@ -170,7 +185,8 @@ export default function AdminDashboard() {
           />
         </div>
 
-        {/* Module Management */}
+        {/* Module Management - Only for superuser */}
+        {isSuperuser && (
         <div>
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-gray-900">Gestión de Módulos</h2>
@@ -284,6 +300,7 @@ export default function AdminDashboard() {
             />
           </div>
         </div>
+        )}
 
         {/* System Info and User Roles */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

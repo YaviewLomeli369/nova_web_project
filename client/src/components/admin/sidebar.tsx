@@ -23,17 +23,19 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
 
 interface SidebarItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   section?: string;
+  superuserOnly?: boolean;
 }
 
-const sidebarItems: SidebarItem[] = [
+const getAllSidebarItems = (): SidebarItem[] => [
   { href: "/admin", label: "Dashboard", icon: BarChart3 },
-  { href: "/admin/modules", label: "Módulos", icon: Puzzle, section: "Configuración" },
+  { href: "/admin/modules", label: "Módulos", icon: Puzzle, section: "Configuración", superuserOnly: true },
   { href: "/admin/appearance", label: "Apariencia", icon: Palette, section: "Configuración" },
   { href: "/admin/users", label: "Usuarios", icon: Users, section: "Configuración" },
   { href: "/admin/sections", label: "Secciones", icon: Layout, section: "Contenido" },
@@ -53,6 +55,20 @@ export function AdminSidebar() {
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { logout } = useAuth();
+  
+  // Get current user info to check role
+  const { data: currentUser } = useQuery({
+    queryKey: ["/api/auth/me"],
+  });
+
+  // Filter items based on user role
+  const isSuperuser = (currentUser as any)?.role === 'superuser';
+  const sidebarItems = getAllSidebarItems().filter(item => {
+    if (item.superuserOnly && !isSuperuser) {
+      return false;
+    }
+    return true;
+  });
 
   const groupedItems = sidebarItems.reduce((acc, item) => {
     const section = item.section || "main";
