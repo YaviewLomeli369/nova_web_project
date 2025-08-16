@@ -11,6 +11,7 @@ import {
   ShoppingCart, 
   Calendar, 
   Mail,
+  MessageSquare,
   FileText,
   Settings,
   Menu,
@@ -44,7 +45,8 @@ const sidebarItems: SidebarItem[] = [
   { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio" },
   { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio" },
   { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio" },
-  { href: "/admin/contact", label: "Contacto", icon: Mail, section: "Módulos de Negocio" },
+  { href: "/admin/contact", label: "Contacto", icon: MessageSquare, section: "Módulos de Negocio" },
+  { href: "/admin/email-config", label: "Config. Email", icon: Mail, section: "Módulos de Negocio" },
 ];
 
 export function AdminSidebar() {

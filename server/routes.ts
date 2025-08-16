@@ -2055,6 +2055,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email Configuration endpoints
+  app.get("/api/email/config", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const config = await storage.getEmailConfig();
+      if (!config) {
+        return res.json({});
+      }
+      
+      // Don't send the password back to frontend
+      const { smtpPass, ...safeConfig } = config;
+      res.json(safeConfig);
+    } catch (error) {
+      console.error('Error getting email config:', error);
+      res.status(500).json({ message: "Error getting email configuration" });
+    }
+  });
+
+  app.put("/api/email/config", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { fromEmail, replyToEmail, smtpHost, smtpPort, smtpSecure, smtpUser, smtpPass, isActive } = req.body;
+      
+      const configData = {
+        fromEmail,
+        replyToEmail,
+        smtpHost,
+        smtpPort: smtpPort || 587,
+        smtpSecure: smtpSecure || false,
+        smtpUser,
+        smtpPass,
+        isActive: isActive || false
+      };
+      
+      const updatedConfig = await storage.updateEmailConfig(configData);
+      
+      // Reset transporter to use new config
+      const { resetTransporter } = await import('./email');
+      resetTransporter();
+      
+      // Don't send the password back to frontend
+      const { smtpPass: _, ...safeConfig } = updatedConfig;
+      res.json(safeConfig);
+    } catch (error) {
+      console.error('Error updating email config:', error);
+      res.status(500).json({ message: "Error updating email configuration" });
+    }
+  });
+
+  app.post("/api/email/test-connection", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const configData = req.body;
+      
+      // Create test transporter with provided config
+      const nodemailer = require('nodemailer');
+      const transporter = nodemailer.createTransporter({
+        host: configData.smtpHost,
+        port: configData.smtpPort,
+        secure: configData.smtpSecure,
+        auth: {
+          user: configData.smtpUser,
+          pass: configData.smtpPass,
+        },
+      });
+
+      // Test connection
+      await transporter.verify();
+      
+      // Update test status in database
+      await storage.updateEmailTestStatus('success');
+      
+      res.json({ success: true, message: "Connection successful" });
+    } catch (error) {
+      console.error('Email connection test failed:', error);
+      
+      // Update test status in database
+      await storage.updateEmailTestStatus('failed');
+      
+      res.status(400).json({ 
+        success: false, 
+        message: error instanceof Error ? error.message : "Connection test failed" 
+      });
+    }
+  });
+
+  app.post("/api/email/send-test", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { to, subject, content } = req.body;
+      
+      const { sendEmail } = await import('./email');
+      const success = await sendEmail({
+        to,
+        subject,
+        text: content,
+        html: `<p>${content}</p>`
+      });
+      
+      if (success) {
+        res.json({ success: true, message: "Test email sent successfully" });
+      } else {
+        res.status(500).json({ success: false, message: "Failed to send test email" });
+      }
+    } catch (error) {
+      console.error('Test email error:', error);
+      res.status(500).json({ 
+        success: false, 
+        message: error instanceof Error ? error.message : "Failed to send test email"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

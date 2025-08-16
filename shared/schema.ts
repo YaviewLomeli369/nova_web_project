@@ -355,6 +355,23 @@ export const sections = pgTable("sections", {
   config: jsonb("config"), // additional configuration for the section
 });
 
+// Email Configuration
+export const emailConfig = pgTable("email_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fromEmail: text("from_email").notNull(),
+  replyToEmail: text("reply_to_email").notNull(),
+  smtpHost: text("smtp_host").notNull(),
+  smtpPort: integer("smtp_port").default(587),
+  smtpSecure: boolean("smtp_secure").default(false),
+  smtpUser: text("smtp_user").notNull(),
+  smtpPass: text("smtp_pass").notNull(),
+  isActive: boolean("is_active").default(false),
+  lastTested: timestamp("last_tested"),
+  testStatus: text("test_status"), // 'success', 'failed', 'pending'
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -457,6 +474,14 @@ export const insertReservationSettingsSchema = createInsertSchema(reservationSet
   updatedAt: true,
 });
 
+export const insertEmailConfigSchema = createInsertSchema(emailConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  lastTested: true,
+  testStatus: true,
+});
+
 export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
   id: true,
   createdAt: true,
@@ -553,3 +578,5 @@ export type Section = typeof sections.$inferSelect;
 export type InsertSection = z.infer<typeof insertSectionSchema>;
 export type PaymentConfig = typeof paymentConfig.$inferSelect;
 export type InsertPaymentConfig = typeof paymentConfig.$inferInsert;
+export type EmailConfig = typeof emailConfig.$inferSelect;
+export type InsertEmailConfig = z.infer<typeof insertEmailConfigSchema>;

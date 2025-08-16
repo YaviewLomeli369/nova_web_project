@@ -1,5 +1,16 @@
 import nodemailer from 'nodemailer';
 
+// Import storage to get email configuration
+async function getStorageEmailConfig() {
+  try {
+    const { storage } = await import('./database-storage');
+    return await storage.getEmailConfig();
+  } catch (error) {
+    console.error('Error getting email config from storage:', error);
+    return null;
+  }
+}
+
 // Email configuration
 interface EmailConfig {
   from: string;
@@ -11,8 +22,8 @@ interface EmailConfig {
   pass?: string;
 }
 
-// Default configuration for testing (uses Ethereal Email for development)
-const defaultConfig: EmailConfig = {
+// Fallback configuration for testing (uses Ethereal Email for development)
+const fallbackConfig: EmailConfig = {
   from: process.env.EMAIL_FROM || 'noreply@tuempresa.com',
   replyTo: process.env.EMAIL_REPLY_TO || 'contacto@tuempresa.com',
   host: process.env.EMAIL_HOST || 'smtp.ethereal.email',
@@ -25,12 +36,36 @@ const defaultConfig: EmailConfig = {
 // Create transporter
 let transporter: nodemailer.Transporter | null = null;
 
+// Function to reset transporter when config changes
+export function resetTransporter() {
+  transporter = null;
+}
+
 async function createTransporter() {
   if (transporter) return transporter;
 
   try {
+    // First try to get configuration from database
+    const dbConfig = await getStorageEmailConfig();
+    let config = fallbackConfig;
+
+    if (dbConfig && dbConfig.isActive) {
+      console.log('Using email configuration from database');
+      config = {
+        from: dbConfig.fromEmail,
+        replyTo: dbConfig.replyToEmail,
+        host: dbConfig.smtpHost,
+        port: dbConfig.smtpPort || 587,
+        secure: dbConfig.smtpSecure || false,
+        user: dbConfig.smtpUser,
+        pass: dbConfig.smtpPass,
+      };
+    } else {
+      console.log('No active email configuration found in database, using fallback');
+    }
+
     // If no credentials are provided, create a test account
-    if (!defaultConfig.user || !defaultConfig.pass) {
+    if (!config.user || !config.pass) {
       console.log('No email credentials found, creating test account...');
       const testAccount = await nodemailer.createTestAccount();
       
@@ -48,13 +83,13 @@ async function createTransporter() {
       console.log('Preview emails at: https://ethereal.email');
     } else {
       // Use provided credentials
-      transporter = nodemailer.createTransport({
-        host: defaultConfig.host,
-        port: defaultConfig.port,
-        secure: defaultConfig.secure,
+      transporter = nodemailer.createTransporter({
+        host: config.host,
+        port: config.port,
+        secure: config.secure,
         auth: {
-          user: defaultConfig.user,
-          pass: defaultConfig.pass,
+          user: config.user,
+          pass: config.pass,
         },
       });
     }
@@ -81,13 +116,29 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
   try {
     const emailTransporter = await createTransporter();
     
+    // Get active config for sending
+    const dbConfig = await getStorageEmailConfig();
+    let activeConfig = fallbackConfig;
+    
+    if (dbConfig && dbConfig.isActive) {
+      activeConfig = {
+        from: dbConfig.fromEmail,
+        replyTo: dbConfig.replyToEmail,
+        host: dbConfig.smtpHost,
+        port: dbConfig.smtpPort || 587,
+        secure: dbConfig.smtpSecure || false,
+        user: dbConfig.smtpUser,
+        pass: dbConfig.smtpPass,
+      };
+    }
+    
     const mailOptions = {
-      from: defaultConfig.from,
+      from: activeConfig.from,
       to: options.to,
       subject: options.subject,
       text: options.text,
       html: options.html,
-      replyTo: options.replyTo || defaultConfig.replyTo,
+      replyTo: options.replyTo || activeConfig.replyTo,
     };
 
     const info = await emailTransporter.sendMail(mailOptions);

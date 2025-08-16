@@ -27,7 +27,8 @@ import type {
   BlogPost, InsertBlogPost,
   PageCustomization, InsertPageCustomization,
   VisualCustomization, InsertVisualCustomization,
-  PaymentConfig, InsertPaymentConfig
+  PaymentConfig, InsertPaymentConfig,
+  EmailConfig, InsertEmailConfig
 } from "@shared/schema";
 
 export interface IStorage {
@@ -876,6 +877,53 @@ export class DatabaseStorage implements IStorage {
         eq(schema.reservations.status, 'confirmed')
       ))
       .orderBy(asc(schema.reservations.date));
+  }
+
+  // Email Configuration
+  async getEmailConfig(): Promise<EmailConfig | undefined> {
+    const [config] = await db.select().from(schema.emailConfig)
+      .orderBy(desc(schema.emailConfig.updatedAt))
+      .limit(1);
+    return config;
+  }
+
+  async updateEmailConfig(configData: InsertEmailConfig): Promise<EmailConfig> {
+    const existingConfig = await this.getEmailConfig();
+    
+    if (existingConfig) {
+      const [updatedConfig] = await db.update(schema.emailConfig)
+        .set({
+          ...configData,
+          updatedAt: new Date()
+        })
+        .where(eq(schema.emailConfig.id, existingConfig.id))
+        .returning();
+      return updatedConfig;
+    } else {
+      const id = randomUUID();
+      const [newConfig] = await db.insert(schema.emailConfig)
+        .values({
+          id,
+          ...configData,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      return newConfig;
+    }
+  }
+
+  async updateEmailTestStatus(status: 'success' | 'failed' | 'pending'): Promise<void> {
+    const existingConfig = await this.getEmailConfig();
+    if (existingConfig) {
+      await db.update(schema.emailConfig)
+        .set({
+          testStatus: status,
+          lastTested: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(schema.emailConfig.id, existingConfig.id));
+    }
   }
 
   // Reservation Settings
