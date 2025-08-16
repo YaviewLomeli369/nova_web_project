@@ -1,4 +1,5 @@
 import { useState } from "react";
+import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,105 @@ export default function AdminFaqs() {
     published: faqs?.filter(f => f.isPublished).length || 0,
     unpublished: faqs?.filter(f => !f.isPublished).length || 0,
     totalViews: faqs?.reduce((sum, f) => sum + (f.views || 0), 0) || 0,
+  };
+
+  const EditFaqDialog = () => {
+    const [question, setQuestion] = useState("");
+    const [answer, setAnswer] = useState("");
+    const [categoryId, setCategoryId] = useState("");
+
+    // Initialize form when editing FAQ changes
+    React.useEffect(() => {
+      if (editingFaq) {
+        setQuestion(editingFaq.question);
+        setAnswer(editingFaq.answer);
+        setCategoryId(editingFaq.categoryId || "");
+      }
+    }, [editingFaq]);
+
+    const handleSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!editingFaq) return;
+      
+      updateFaqMutation.mutate({
+        id: editingFaq.id,
+        data: { 
+          question, 
+          answer, 
+          categoryId: categoryId || undefined 
+        }
+      });
+    };
+
+    const handleClose = () => {
+      setEditingFaq(null);
+      setQuestion("");
+      setAnswer("");
+      setCategoryId("");
+    };
+
+    return (
+      <Dialog open={!!editingFaq} onOpenChange={(open) => !open && handleClose()}>
+        <DialogContent className="max-w-2xl">
+          <form onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>Editar FAQ</DialogTitle>
+              <DialogDescription>
+                Modifica la pregunta frecuente y su respuesta
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div>
+                <Label htmlFor="edit-question">Pregunta</Label>
+                <Input
+                  id="edit-question"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-answer">Respuesta</Label>
+                <Textarea
+                  id="edit-answer"
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  rows={4}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-category">Categoría (opcional)</Label>
+                <Select value={categoryId} onValueChange={setCategoryId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar categoría" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories?.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={handleClose}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={updateFaqMutation.isPending}>
+                {updateFaqMutation.isPending ? "Guardando..." : "Guardar Cambios"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    );
   };
 
   const CreateCategoryDialog = () => {
@@ -528,6 +628,7 @@ export default function AdminFaqs() {
 
         <CreateCategoryDialog />
         <CreateFaqDialog />
+        <EditFaqDialog />
       </div>
     </AdminLayout>
   );
