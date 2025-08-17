@@ -217,9 +217,10 @@ export default function Store() {
       return;
     }
 
-    // Store cart items in localStorage and redirect to checkout
+    // Store cart items in localStorage and redirect to shipping info
     localStorage.setItem('checkoutItems', JSON.stringify(cart));
-    window.location.href = '/checkout';
+    setShowCartModal(false);
+    setLocation('/shipping-info');
   };
 
   const getProductQuantity = (productId: string) => {

@@ -1457,6 +1457,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Track order (public route with order number)
+  app.get("/api/store/orders/track", async (req, res) => {
+    try {
+      const { orderNumber, email } = req.query;
+      
+      if (!orderNumber) {
+        return res.status(400).json({ message: "Order number is required" });
+      }
+      
+      const orders = await storage.getAllOrders();
+      const order = orders.find(o => o.orderNumber === orderNumber);
+      
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      // If email is provided, validate it matches (for additional security)
+      if (email && order.shippingAddress) {
+        let shippingEmail = null;
+        try {
+          if (typeof order.shippingAddress === 'string') {
+            // If stored as string, we can't validate email
+            shippingEmail = null;
+          } else {
+            // If stored as object, check if it has email
+            shippingEmail = order.shippingAddress.email;
+          }
+        } catch (e) {
+          // Ignore parsing errors
+        }
+        
+        // For now, we'll allow tracking without email validation since
+        // shipping address might not contain email
+      }
+      
+      // Get order items
+      const orderItems = await storage.getOrderItems(order.id);
+      
+      // Return limited information for public tracking
+      res.json({
+        id: order.id,
+        orderNumber: order.orderNumber,
+        status: order.status,
+        paymentStatus: order.paymentStatus,
+        total: order.total,
+        currency: order.currency || 'MXN',
+        createdAt: order.createdAt,
+        trackingNumber: order.trackingNumber,
+        shippingAddress: order.shippingAddress,
+        items: orderItems.map(item => ({
+          productName: item.productName,
+          variantName: item.variantName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          totalPrice: item.totalPrice
+        }))
+      });
+    } catch (error) {
+      console.error("Error tracking order:", error);
+      res.status(500).json({ message: "Error tracking order" });
+    }
+  });
+
   // Order Items
   app.get("/api/store/orders/:orderId/items", requireAuth, async (req, res) => {
     const { orderId } = req.params;
@@ -2010,9 +2073,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create payment intent for one-time payments
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
-      const { amount, currency = "usd", metadata = {} } = req.body;
+      const { amount, currency = "mxn", metadata = {}, cartItems = [] } = req.body;
       
-      if (!amount || amount <= 0) {
+      // Validate cart items if provided
+      if (cartItems.length > 0) {
+        let calculatedAmount = 0;
+        for (const item of cartItems) {
+          const product = await storage.getProduct(item.productId);
+          if (!product) {
+            return res.status(400).json({ 
+              error: `Producto no encontrado: ${item.productId}` 
+            });
+          }
+          if (!product.isActive) {
+            return res.status(400).json({ 
+              error: `Producto "${product.name}" no está disponible` 
+            });
+          }
+          if (product.stock !== null && product.stock < item.quantity) {
+            return res.status(400).json({ 
+              error: `Stock insuficiente para "${product.name}". Disponible: ${product.stock}, Solicitado: ${item.quantity}` 
+            });
+          }
+          calculatedAmount += (product.price / 100) * item.quantity;
+        }
+        // Override amount with calculated amount if cart items provided
+        if (calculatedAmount > 0) {
+          req.body.amount = calculatedAmount;
+        }
+      }
+
+      if (!req.body.amount || req.body.amount <= 0) {
         return res.status(400).json({ error: "Valid amount is required" });
       }
 
@@ -2045,9 +2136,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const paymentIntent = await stripeClient.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
+        amount: Math.round(req.body.amount * 100), // Convert to cents
         currency,
-        metadata,
+        metadata: {
+          ...metadata,
+          cartItems: JSON.stringify(cartItems)
+        },
         automatic_payment_methods: {
           enabled: true,
         },

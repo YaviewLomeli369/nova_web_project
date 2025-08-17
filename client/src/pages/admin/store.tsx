@@ -260,6 +260,18 @@ function AdminStoreContent() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
+    const categoryId = formData.get("categoryId") as string;
+    
+    // Validate category selection
+    if (!categoryId || categoryId === "") {
+      toast({
+        title: "Error",
+        description: "Debes seleccionar una categoría",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     const productData = {
       name: formData.get("name"),
       description: formData.get("description"),
@@ -267,7 +279,7 @@ function AdminStoreContent() {
       price: Math.round(parseFloat(formData.get("price") as string) * 100), // Convert to cents
       currency: formData.get("currency") || "MXN",
       comparePrice: formData.get("comparePrice") ? Math.round(parseFloat(formData.get("comparePrice") as string) * 100) : null,
-      categoryId: formData.get("categoryId"),
+      categoryId,
       stock: parseInt(formData.get("stock") as string),
       lowStockThreshold: parseInt(formData.get("lowStockThreshold") as string),
       sku: formData.get("sku"),
@@ -757,17 +769,22 @@ function AdminStoreContent() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="categoryId">Categoría</Label>
-                <Select name="categoryId" defaultValue={selectedProduct?.categoryId}>
+                <Label htmlFor="categoryId">Categoría *</Label>
+                <Select name="categoryId" defaultValue={selectedProduct?.categoryId} required>
                   <SelectTrigger>
                     <SelectValue placeholder="Seleccionar categoría" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((category: any) => (
+                    {categories?.map((category: any) => (
                       <SelectItem key={category.id} value={category.id}>
                         {category.name}
                       </SelectItem>
                     ))}
+                    {(!categories || categories.length === 0) && (
+                      <SelectItem value="" disabled>
+                        No hay categorías disponibles
+                      </SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
