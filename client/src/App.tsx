@@ -40,6 +40,7 @@ import AdminPayments from "@/pages/admin/payments";
 import AdminBlog from "@/pages/admin/blog";
 import AdminOrders from "@/pages/admin/orders";
 import AdminEmailConfig from "@/pages/admin/email-config";
+import AdminInventory from "@/pages/admin/inventory";
 
 import NotFound from "@/pages/not-found";
 
@@ -73,6 +74,7 @@ function Router() {
       <Route path="/admin/faqs" component={AdminFaqs} />
       <Route path="/admin/contact" component={AdminContact} />
       <Route path="/admin/store" component={AdminStore} />
+      <Route path="/admin/inventory" component={AdminInventory} />
       <Route path="/admin/users" component={AdminUsers} />
       <Route path="/admin/sections" component={AdminSections} />
       <Route path="/admin/appearance" component={AdminAppearance} />
@@ -99,7 +101,7 @@ function App() {
           canEdit={false}
           editableElements={[]}
           activeElement={null}
-          onToggleEdit={() => {}}
+          onToggleEditMode={() => {}}
           onSave={() => {}}
           onEdit={() => {}}
           onSelect={() => {}}

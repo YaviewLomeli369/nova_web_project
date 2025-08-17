@@ -2020,13 +2020,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Payment not completed" });
       }
 
-      // Calculate total from order items
+      // Validate stock availability and calculate total
       let total = 0;
       for (const item of orderItems) {
         const product = await storage.getProduct(item.productId);
-        if (product) {
-          total += product.price * item.quantity;
+        if (!product) {
+          return res.status(400).json({ 
+            error: `Product not found: ${item.productId}` 
+          });
         }
+        
+        // Check if product is active
+        if (!product.isActive) {
+          return res.status(400).json({ 
+            error: `Product "${product.name}" is not available` 
+          });
+        }
+        
+        // Check stock availability
+        if (product.stock !== null && product.stock < item.quantity) {
+          return res.status(400).json({ 
+            error: `Insufficient stock for "${product.name}". Available: ${product.stock}, Requested: ${item.quantity}` 
+          });
+        }
+        
+        total += product.price * item.quantity;
       }
 
       // Create customer if needed
@@ -2071,10 +2089,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             productName: product.name
           });
 
-          // Update product stock
+          // Update product stock and create inventory movement
           if (product.stock !== null) {
             const newStock = Math.max(0, product.stock - item.quantity);
             await storage.updateProductStock(item.productId, newStock);
+            
+            // Create inventory movement for the sale
+            await storage.createInventoryMovement({
+              productId: item.productId,
+              type: 'out',
+              quantity: item.quantity,
+              reason: 'sale',
+              notes: `Sale - Order ${order.orderNumber}`,
+              createdBy: null // System generated
+            });
           }
         }
       }
@@ -2266,6 +2294,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error normalizing URL:", error);
       res.status(500).json({ error: "Failed to normalize URL" });
+    }
+  });
+
+  // Inventory Management Routes
+  app.get("/api/inventory/movements", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { productId } = req.query;
+      const movements = await storage.getInventoryMovements(productId as string);
+      res.json(movements);
+    } catch (error) {
+      console.error('Error fetching inventory movements:', error);
+      res.status(500).json({ message: "Error fetching inventory movements" });
+    }
+  });
+
+  app.post("/api/inventory/movements", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { type, productId, quantity, reason, notes } = req.body;
+      const userId = (req.user as any).id;
+      
+      // Validate the movement data
+      const validTypes = ['in', 'out', 'adjustment'];
+      if (!validTypes.includes(type)) {
+        return res.status(400).json({ message: "Invalid movement type" });
+      }
+
+      if (!productId || quantity === undefined || quantity === 0) {
+        return res.status(400).json({ message: "Product ID and quantity are required" });
+      }
+
+      // Get current product to check stock for 'out' movements
+      const product = await storage.getProduct(productId);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      // For 'out' movements, check if there's enough stock
+      if (type === 'out' && product.stock! < Math.abs(quantity)) {
+        return res.status(400).json({ 
+          message: `Insufficient stock. Available: ${product.stock}, Requested: ${Math.abs(quantity)}` 
+        });
+      }
+
+      // Calculate new stock based on movement type
+      let newStock = product.stock!;
+      if (type === 'in') {
+        newStock += Math.abs(quantity);
+      } else if (type === 'out') {
+        newStock -= Math.abs(quantity);
+      } else if (type === 'adjustment') {
+        newStock = Math.abs(quantity); // For adjustments, quantity is the new total
+      }
+
+      // Ensure stock doesn't go negative
+      if (newStock < 0) {
+        return res.status(400).json({ message: "Stock cannot be negative" });
+      }
+
+      // Create the inventory movement
+      const movementData = {
+        productId,
+        type,
+        quantity: Math.abs(quantity),
+        reason: reason || (type === 'in' ? 'restock' : type === 'out' ? 'sale' : 'adjustment'),
+        notes: notes || null,
+        createdBy: userId
+      };
+
+      const movement = await storage.createInventoryMovement(movementData);
+      
+      // Update product stock
+      await storage.updateProductStock(productId, newStock);
+
+      res.status(201).json(movement);
+    } catch (error) {
+      console.error('Error creating inventory movement:', error);
+      res.status(500).json({ message: "Error creating inventory movement" });
+    }
+  });
+
+  app.get("/api/inventory/low-stock", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const lowStockProducts = await storage.getLowStockProducts();
+      res.json(lowStockProducts);
+    } catch (error) {
+      console.error('Error fetching low stock products:', error);
+      res.status(500).json({ message: "Error fetching low stock products" });
     }
   });
 

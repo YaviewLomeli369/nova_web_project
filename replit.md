@@ -2,7 +2,18 @@
 
 This is a modular web application system built with React and Express.js that provides a configurable platform for creating complete websites. The system features a modern tech stack with TypeScript, Tailwind CSS, and shadcn/ui components on the frontend, paired with an Express.js backend using in-memory storage for development. The application supports multiple user roles (superuser, admin, staff, cliente) and includes modules for testimonials, FAQs, contact management, blog, e-commerce store functionality, and reservations. The system is designed to be highly configurable through JSON-based site configuration, allowing administrators to enable/disable modules and customize content dynamically.
 
-## Recent Changes (August 16, 2025)
+## Recent Changes (August 17, 2025)
+- **ADVANCED INVENTORY MANAGEMENT SYSTEM COMPLETED**: Comprehensive stock control and tracking
+  - Complete inventory movements module with full CRUD operations
+  - Automatic stock validation during checkout to prevent overselling
+  - Real-time inventory movement tracking for all stock changes (in, out, adjustment)
+  - Low stock threshold monitoring and alerts
+  - Automatic inventory movements created during sales
+  - Admin inventory panel with product stock overview and movement history
+  - Stock adjustment capabilities with reason tracking and user attribution
+  - Integrated with e-commerce checkout for seamless stock updates
+
+## Previous Changes (August 16, 2025)
 - **EMAIL CONFIGURATION SYSTEM FULLY IMPLEMENTED**: Complete SMTP configuration management
   - Database-driven email configuration with admin interface
   - Support for Gmail, Outlook, SendGrid and any SMTP provider

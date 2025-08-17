@@ -424,6 +424,9 @@ export const insertProductVariantSchema = createInsertSchema(productVariants).om
 export const insertInventoryMovementSchema = createInsertSchema(inventoryMovements).omit({
   id: true,
   createdAt: true,
+}).extend({
+  type: z.enum(["in", "out", "adjustment"]),
+  reason: z.enum(["sale", "restock", "damage", "adjustment", "return"]).optional(),
 });
 
 export const insertCartItemSchema = createInsertSchema(cartItems).omit({
@@ -497,6 +500,8 @@ export const insertBlogCategorySchema = createInsertSchema(blogCategories).omit(
 export const insertSectionSchema = createInsertSchema(sections).omit({
   id: true,
 });
+
+
 
 // Types
 export type User = typeof users.$inferSelect;

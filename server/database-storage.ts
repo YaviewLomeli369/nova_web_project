@@ -574,6 +574,17 @@ export class DatabaseStorage implements IStorage {
     return newMovement;
   }
 
+  async getLowStockProducts(): Promise<Product[]> {
+    return await db.select().from(schema.products)
+      .where(
+        and(
+          eq(schema.products.isActive, true),
+          sql`${schema.products.stock} <= ${schema.products.lowStockThreshold}`
+        )
+      )
+      .orderBy(asc(schema.products.stock));
+  }
+
   // Cart
   async getCartItems(userId?: string, sessionId?: string): Promise<CartItem[]> {
     const conditions = [];

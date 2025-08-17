@@ -120,12 +120,33 @@ export default function Store() {
   };
 
   const addToCart = (product: any, quantity: number = 1) => {
+    // Check if product has enough stock
+    if (product.stock <= 0) {
+      toast({
+        title: "Sin stock",
+        description: "Este producto está agotado",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     const existingItem = cart.find(item => item.product.id === product.id);
+    const newQuantity = existingItem ? existingItem.quantity + quantity : quantity;
+    
+    // Check if new quantity exceeds available stock
+    if (newQuantity > product.stock) {
+      toast({
+        title: "Stock insuficiente",
+        description: `Solo hay ${product.stock} unidades disponibles`,
+        variant: "destructive"
+      });
+      return;
+    }
     
     if (existingItem) {
       setCart(cart.map(item => 
         item.product.id === product.id 
-          ? { ...item, quantity: item.quantity + quantity }
+          ? { ...item, quantity: newQuantity }
           : item
       ));
     } else {
@@ -141,6 +162,17 @@ export default function Store() {
   const updateCartQuantity = (productId: string, quantity: number) => {
     if (quantity <= 0) {
       removeFromCart(productId);
+      return;
+    }
+    
+    // Find the product to check stock
+    const product = (products as any[]).find(p => p.id === productId);
+    if (product && quantity > product.stock) {
+      toast({
+        title: "Stock insuficiente",
+        description: `Solo hay ${product.stock} unidades disponibles`,
+        variant: "destructive"
+      });
       return;
     }
     

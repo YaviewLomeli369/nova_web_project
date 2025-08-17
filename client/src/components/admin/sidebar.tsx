@@ -19,7 +19,8 @@ import {
   CreditCard,
   Package,
   LogOut,
-  Home
+  Home,
+  Warehouse
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -44,6 +45,7 @@ const getAllSidebarItems = (): SidebarItem[] => [
   { href: "/admin/faqs", label: "FAQs", icon: HelpCircle, section: "Contenido", moduleRequired: "faqs" },
   { href: "/admin/blog", label: "Blog", icon: FileText, section: "Contenido", moduleRequired: "blog" },
   { href: "/admin/store", label: "Tienda", icon: ShoppingCart, section: "Módulos de Negocio", moduleRequired: "tienda" },
+  { href: "/admin/inventory", label: "Inventario", icon: Warehouse, section: "Módulos de Negocio", moduleRequired: "tienda" },
   { href: "/admin/orders", label: "Pedidos", icon: Package, section: "Módulos de Negocio", moduleRequired: "tienda" },
   { href: "/admin/payments", label: "Pagos", icon: CreditCard, section: "Módulos de Negocio", moduleRequired: "tienda" },
   { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio", moduleRequired: "reservas" },
