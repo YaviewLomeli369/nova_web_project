@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import type { SiteConfig } from "@shared/schema";
+import { useLocation } from "wouter";
 import { 
   ShoppingCart, 
   Star, 
@@ -28,6 +29,7 @@ import {
 export default function Store() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   
   // Fetch site config for SEO and appearance
   const { data: config } = useQuery<SiteConfig>({
