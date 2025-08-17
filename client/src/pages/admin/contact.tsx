@@ -53,7 +53,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { ContactMessage, ContactInfo } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
-export default function AdminContact() {
+function AdminContact() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "unread" | "read" | "archived">("all");
   const [selectedMessage, setSelectedMessage] = useState<ContactMessage | null>(null);
@@ -713,3 +713,5 @@ export default function AdminContact() {
     </AdminLayout>
   );
 }
+
+export default AdminContact;
