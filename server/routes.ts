@@ -2104,14 +2104,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/email/test-connection", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
     try {
-      const configData = req.body;
+      // Get current email config from database
+      const configData = await storage.getEmailConfig();
       
-      // Create test transporter with provided config
+      if (!configData || !configData.isActive) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "No active email configuration found" 
+        });
+      }
+      
+      // Create test transporter with current database config
       const nodemailer = require('nodemailer');
       const transporter = nodemailer.createTransporter({
         host: configData.smtpHost,
-        port: configData.smtpPort,
-        secure: configData.smtpSecure,
+        port: configData.smtpPort || 587,
+        secure: configData.smtpSecure || false,
         auth: {
           user: configData.smtpUser,
           pass: configData.smtpPass,

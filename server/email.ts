@@ -68,7 +68,7 @@ async function createTransporter() {
     if (!config.user || !config.pass) {
       console.log('No email credentials found, creating test account...');
       const testAccount = await nodemailer.createTestAccount();
-      
+
       transporter = nodemailer.createTransport({
         host: 'smtp.ethereal.email',
         port: 587,
@@ -78,12 +78,12 @@ async function createTransporter() {
           pass: testAccount.pass,
         },
       });
-      
+
       console.log('Test email account created:', testAccount.user);
       console.log('Preview emails at: https://ethereal.email');
     } else {
-      // Use provided credentials
-      transporter = nodemailer.createTransporter({
+      // ✅ FIX: Usar createTransport, no createTransporter
+      transporter = nodemailer.createTransport({
         host: config.host,
         port: config.port,
         secure: config.secure,
@@ -115,11 +115,11 @@ export interface SendEmailOptions {
 export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
   try {
     const emailTransporter = await createTransporter();
-    
+
     // Get active config for sending
     const dbConfig = await getStorageEmailConfig();
     let activeConfig = fallbackConfig;
-    
+
     if (dbConfig && dbConfig.isActive) {
       activeConfig = {
         from: dbConfig.fromEmail,
@@ -131,7 +131,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
         pass: dbConfig.smtpPass,
       };
     }
-    
+
     const mailOptions = {
       from: activeConfig.from,
       to: options.to,
@@ -142,12 +142,12 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
     };
 
     const info = await emailTransporter.sendMail(mailOptions);
-    
+
     // Log preview URL for test accounts
     if (info.messageId && info.messageId.includes('@ethereal.email')) {
       console.log('Preview URL:', nodemailer.getTestMessageUrl(info));
     }
-    
+
     console.log('Email sent successfully:', info.messageId);
     return true;
   } catch (error) {
@@ -158,17 +158,17 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
 
 export async function sendContactReply(to: string, originalSubject: string, replyContent: string): Promise<boolean> {
   const subject = `Re: ${originalSubject}`;
-  
+
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
       <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
         <h2 style="color: #333; margin-top: 0;">Respuesta a tu mensaje de contacto</h2>
       </div>
-      
+
       <div style="background-color: white; padding: 20px; border: 1px solid #e9ecef; border-radius: 8px;">
         <div style="color: #495057; line-height: 1.6; white-space: pre-wrap;">${replyContent}</div>
       </div>
-      
+
       <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e9ecef; color: #6c757d; font-size: 14px;">
         <p>Este es un mensaje automático enviado desde nuestro sistema de contacto.</p>
         <p>Si tienes más preguntas, puedes responder directamente a este correo.</p>
