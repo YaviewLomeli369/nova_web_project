@@ -1116,7 +1116,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (originalProduct && (originalProduct.price !== updatedProduct.price || (originalProduct.currency || 'MXN') !== (updatedProduct.currency || 'MXN'))) {
               // Deactivate old price
               try {
-                await stripeClient.prices.update(originalProduct.stripePriceId, {
+                await stripeClient.prices.update(originalProduct.stripePriceId!, {
                   active: false
                 });
                 console.log(`Deactivated old price: ${originalProduct.stripePriceId}`);
@@ -2195,7 +2195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Create test transporter with current database config
       const nodemailer = (await import('nodemailer')).default;
-      const transporter = nodemailer.createTransporter({
+      const transporter = nodemailer.createTransport({
         host: configData.smtpHost,
         port: configData.smtpPort || 587,
         secure: configData.smtpSecure || false,

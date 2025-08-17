@@ -203,7 +203,7 @@ export default function Checkout() {
         method: "POST",
         body: JSON.stringify({
           amount: amount / 100, // Convert from cents to dollars for API
-          currency: "usd",
+          currency: (product.currency || 'MXN').toLowerCase(),
           metadata: {
             productId,
             quantity: quantity.toString(),
