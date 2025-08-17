@@ -103,7 +103,7 @@ export function InlineEditor({
   };
 
   const displayValue = value || placeholder;
-  const isEmpty = !value || value.trim() === "";
+  const isEmpty = !value || (typeof value === 'string' && value.trim() === "");
 
   if (!isEditing) {
     return (

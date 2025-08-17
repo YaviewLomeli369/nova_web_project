@@ -127,7 +127,7 @@ export function BlogPostCardEditable({ post, onEdit, onDelete }: BlogPostCardEdi
           <div className="mb-4">
             {isSuperuser ? (
               <InlineEditor
-                value={post.tags || ""}
+                value={typeof post.tags === 'string' ? post.tags : (Array.isArray(post.tags) ? post.tags.join(', ') : "")}
                 onSave={async (newValue) => {
                   await updatePostMutation.mutateAsync({
                     tags: newValue
@@ -138,7 +138,7 @@ export function BlogPostCardEditable({ post, onEdit, onDelete }: BlogPostCardEdi
               />
             ) : (
               <div className="flex flex-wrap gap-1">
-                {parseTags(post.tags).map((tag, index) => (
+                {parseTags(typeof post.tags === 'string' ? post.tags : (Array.isArray(post.tags) ? post.tags.join(', ') : "")).map((tag, index) => (
                   <span
                     key={index}
                     className="inline-block bg-primary/10 text-primary px-2 py-1 rounded-md text-xs"
