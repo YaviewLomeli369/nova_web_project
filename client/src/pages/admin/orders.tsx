@@ -330,9 +330,27 @@ export default function AdminOrders() {
               {selectedOrder.shippingAddress && (
                 <div>
                   <h3 className="font-semibold mb-2">Dirección de envío</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {JSON.parse(selectedOrder.shippingAddress).address}
-                  </p>
+                  <div className="text-sm text-muted-foreground">
+                    {(() => {
+                      try {
+                        const address = typeof selectedOrder.shippingAddress === 'string' 
+                          ? JSON.parse(selectedOrder.shippingAddress) 
+                          : selectedOrder.shippingAddress;
+                        return (
+                          <div className="space-y-1">
+                            <p><strong>{address.firstName} {address.lastName}</strong></p>
+                            <p>{address.address1}</p>
+                            {address.address2 && <p>{address.address2}</p>}
+                            <p>{address.city}, {address.state} {address.zipCode}</p>
+                            <p>{address.country}</p>
+                            {address.phone && <p><strong>Tel:</strong> {address.phone}</p>}
+                          </div>
+                        );
+                      } catch (e) {
+                        return <p>{selectedOrder.shippingAddress}</p>;
+                      }
+                    })()}
+                  </div>
                 </div>
               )}
 

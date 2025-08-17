@@ -51,14 +51,17 @@ function CheckoutForm({ cartItems, customerInfo, shippingAddress, paymentIntentI
       } else {
         // Payment succeeded - create order
         try {
-          await apiRequest("POST", "/api/store/checkout", {
-            paymentIntentId,
-            customerInfo,
-            shippingAddress,
-            orderItems: cartItems.map(item => ({
-              productId: item.product.id,
-              quantity: item.quantity
-            }))
+          await apiRequest("/api/store/checkout", {
+            method: "POST",
+            body: {
+              paymentIntentId,
+              customerInfo,
+              shippingAddress,
+              orderItems: cartItems.map(item => ({
+                productId: item.product.id,
+                quantity: item.quantity
+              }))
+            }
           });
 
           // Clear cart and checkout info
@@ -70,11 +73,11 @@ function CheckoutForm({ cartItems, customerInfo, shippingAddress, paymentIntentI
             description: "Tu pedido ha sido procesado correctamente"
           });
           setLocation("/checkout/success");
-        } catch (orderError) {
+        } catch (orderError: any) {
           console.error("Order creation error:", orderError);
           toast({
             title: "Error",
-            description: "El pago se procesó pero hubo un problema creando el pedido. Contáctanos.",
+            description: `El pago se procesó pero hubo un problema creando el pedido: ${orderError.message || 'Error desconocido'}`,
             variant: "destructive"
           });
         }
