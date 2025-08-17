@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FaqItem } from "@/components/faq-item";
+import { FaqCardEditable } from "@/components/faq/faq-card-editable";
 import { 
   Select,
   SelectContent,
@@ -18,6 +19,7 @@ import { Search, HelpCircle, Filter } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Faq, FaqCategory } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Faqs() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -25,6 +27,8 @@ export default function Faqs() {
   const [votedFaqs, setVotedFaqs] = useState<Set<string>>(new Set());
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isSuperuser = user?.role === 'superuser';
 
   // Load voted FAQs from localStorage on component mount
   useEffect(() => {
@@ -230,15 +234,19 @@ export default function Faqs() {
                       )}
                     </div>
                     <div className="space-y-4">
-                      {faqs.map((faq) => (
-                        <FaqItem
-                          key={faq.id}
-                          faq={faq}
-                          onIncrementViews={() => handleFaqClick(faq.id)}
-                          onVoteHelpful={() => handleVoteHelpful(faq.id)}
-                          hasVoted={votedFaqs.has(faq.id)}
-                        />
-                      ))}
+                      {faqs.map((faq) => 
+                        isSuperuser ? (
+                          <FaqCardEditable key={faq.id} faq={faq} />
+                        ) : (
+                          <FaqItem
+                            key={faq.id}
+                            faq={faq}
+                            onIncrementViews={() => handleFaqClick(faq.id)}
+                            onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                            hasVoted={votedFaqs.has(faq.id)}
+                          />
+                        )
+                      )}
                     </div>
                   </section>
                 ))}
@@ -252,15 +260,19 @@ export default function Faqs() {
                       </h2>
                     </div>
                     <div className="space-y-4">
-                      {uncategorizedFaqs.map((faq) => (
-                        <FaqItem
-                          key={faq.id}
-                          faq={faq}
-                          onIncrementViews={() => handleFaqClick(faq.id)}
-                          onVoteHelpful={() => handleVoteHelpful(faq.id)}
-                          hasVoted={votedFaqs.has(faq.id)}
-                        />
-                      ))}
+                      {uncategorizedFaqs.map((faq) => 
+                        isSuperuser ? (
+                          <FaqCardEditable key={faq.id} faq={faq} />
+                        ) : (
+                          <FaqItem
+                            key={faq.id}
+                            faq={faq}
+                            onIncrementViews={() => handleFaqClick(faq.id)}
+                            onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                            hasVoted={votedFaqs.has(faq.id)}
+                          />
+                        )
+                      )}
                     </div>
                   </section>
                 )}
@@ -286,15 +298,19 @@ export default function Faqs() {
                   </div>
                 )}
                 <div className="space-y-4">
-                  {filteredFaqs.map((faq) => (
-                    <FaqItem
-                      key={faq.id}
-                      faq={faq}
-                      onIncrementViews={() => handleFaqClick(faq.id)}
-                      onVoteHelpful={() => handleVoteHelpful(faq.id)}
-                      hasVoted={votedFaqs.has(faq.id)}
-                    />
-                  ))}
+                  {filteredFaqs.map((faq) => 
+                    isSuperuser ? (
+                      <FaqCardEditable key={faq.id} faq={faq} />
+                    ) : (
+                      <FaqItem
+                        key={faq.id}
+                        faq={faq}
+                        onIncrementViews={() => handleFaqClick(faq.id)}
+                        onVoteHelpful={() => handleVoteHelpful(faq.id)}
+                        hasVoted={votedFaqs.has(faq.id)}
+                      />
+                    )
+                  )}
                 </div>
               </section>
             )}

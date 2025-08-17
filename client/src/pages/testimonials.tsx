@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TestimonialCard } from "@/components/testimonial-card";
+import { TestimonialCardEditable } from "@/components/testimonial-card-editable";
 import { 
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import { Plus, MessageSquare } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Testimonial } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Testimonials() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -31,6 +33,9 @@ export default function Testimonials() {
   });
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  const isSuperuser = user?.role === 'superuser';
 
   const { data: testimonials, isLoading } = useQuery<Testimonial[]>({
     queryKey: ["/api/testimonials"],
@@ -95,9 +100,13 @@ export default function Testimonials() {
                   Testimonios Destacados
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                  {featuredTestimonials.map((testimonial) => (
-                    <TestimonialCard key={testimonial.id} testimonial={testimonial} featured />
-                  ))}
+                  {featuredTestimonials.map((testimonial) => 
+                    isSuperuser ? (
+                      <TestimonialCardEditable key={testimonial.id} testimonial={testimonial} featured />
+                    ) : (
+                      <TestimonialCard key={testimonial.id} testimonial={testimonial} featured />
+                    )
+                  )}
                 </div>
               </section>
             )}
@@ -112,9 +121,13 @@ export default function Testimonials() {
               
               {regularTestimonials.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {regularTestimonials.map((testimonial) => (
-                    <TestimonialCard key={testimonial.id} testimonial={testimonial} />
-                  ))}
+                  {regularTestimonials.map((testimonial) => 
+                    isSuperuser ? (
+                      <TestimonialCardEditable key={testimonial.id} testimonial={testimonial} />
+                    ) : (
+                      <TestimonialCard key={testimonial.id} testimonial={testimonial} />
+                    )
+                  )}
                 </div>
               ) : approvedTestimonials.length === 0 ? (
                 <Card className="text-center py-16">

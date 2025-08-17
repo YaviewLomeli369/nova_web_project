@@ -5,11 +5,16 @@ import { Footer } from "@/components/layout/footer";
 import { SEOHead } from "@/components/seo-head";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { BlogPostCardEditable } from "@/components/blog/blog-post-card-editable";
 import type { BlogPost, SiteConfig } from "@shared/schema";
 import { Link } from "wouter";
 import { Calendar, User, Eye } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Blog() {
+  const { user } = useAuth();
+  const isSuperuser = user?.role === 'superuser';
+  
   const { data: config } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
     queryFn: () => apiRequest("/api/config", { method: "GET" }),
@@ -23,8 +28,8 @@ export default function Blog() {
   const configData = config?.config as any;
   const appearance = configData?.appearance || {};
 
-  // Filter published posts only
-  const publishedPosts = posts?.filter(post => post.isPublished) || [];
+  // Filter published posts only for regular users, show all for superusers
+  const displayPosts = isSuperuser ? (posts || []) : (posts?.filter(post => post.isPublished) || []);
 
   if (isLoading) {
     return (
@@ -66,10 +71,10 @@ export default function Blog() {
       {/* Blog Posts */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {publishedPosts.length === 0 ? (
+          {displayPosts.length === 0 ? (
             <div className="text-center py-12">
               <h2 className="text-2xl font-semibold text-gray-900 mb-4">
-                No hay artículos publicados
+                No hay artículos disponibles
               </h2>
               <p className="text-gray-600">
                 Pronto tendremos contenido interesante para compartir contigo.
@@ -77,56 +82,60 @@ export default function Blog() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {publishedPosts.map((post) => (
-                <Card key={post.id} className="hover:shadow-lg transition-shadow">
-                  {post.featuredImage && (
-                    <div className="aspect-video w-full overflow-hidden rounded-t-lg">
-                      <img 
-                        src={post.featuredImage} 
-                        alt={post.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  <CardHeader>
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      {Array.isArray(post.tags) && post.tags.map((tag: string, index: number) => (
-                        <Badge key={`${post.id}-${tag}-${index}`} variant="secondary" className="text-xs">
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                    <CardTitle className="line-clamp-2 text-base sm:text-lg break-word">
-                      <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors block">
-                        {post.title}
-                      </Link>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-600 mb-4 line-clamp-3 text-sm break-word">
-                      {post.excerpt}
-                    </p>
-                    <div className="flex items-center justify-between text-sm text-gray-500 flex-wrap gap-2">
-                      <div className="flex items-center space-x-2 sm:space-x-4 flex-wrap gap-2">
-                        <div className="flex items-center space-x-1">
-                          <User className="w-4 h-4" />
-                          <span>{post.authorName || 'Autor'}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Calendar className="w-4 h-4" />
-                          <span>{new Date(post.publishedAt || post.createdAt).toLocaleDateString()}</span>
-                        </div>
+              {displayPosts.map((post) => 
+                isSuperuser ? (
+                  <BlogPostCardEditable key={post.id} post={post} />
+                ) : (
+                  <Card key={post.id} className="hover:shadow-lg transition-shadow">
+                    {post.featuredImage && (
+                      <div className="aspect-video w-full overflow-hidden rounded-t-lg">
+                        <img 
+                          src={post.featuredImage} 
+                          alt={post.title}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      {post.views && (
-                        <div className="flex items-center space-x-1">
-                          <Eye className="w-4 h-4" />
-                          <span>{post.views}</span>
+                    )}
+                    <CardHeader>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {Array.isArray(post.tags) && post.tags.map((tag: string, index: number) => (
+                          <Badge key={`${post.id}-${tag}-${index}`} variant="secondary" className="text-xs">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                      <CardTitle className="line-clamp-2 text-base sm:text-lg break-word">
+                        <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors block">
+                          {post.title}
+                        </Link>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-gray-600 mb-4 line-clamp-3 text-sm break-word">
+                        {post.excerpt}
+                      </p>
+                      <div className="flex items-center justify-between text-sm text-gray-500 flex-wrap gap-2">
+                        <div className="flex items-center space-x-2 sm:space-x-4 flex-wrap gap-2">
+                          <div className="flex items-center space-x-1">
+                            <User className="w-4 h-4" />
+                            <span>Admin</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Calendar className="w-4 h-4" />
+                            <span>{new Date(post.publishedAt || post.createdAt).toLocaleDateString()}</span>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                        {post.views && (
+                          <div className="flex items-center space-x-1">
+                            <Eye className="w-4 h-4" />
+                            <span>{post.views}</span>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )
+              )}
             </div>
           )}
         </div>
