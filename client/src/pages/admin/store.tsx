@@ -129,6 +129,13 @@ function AdminStoreContent() {
     },
   });
 
+  // Handle delete with confirmation
+  const handleDeleteProduct = (product: any) => {
+    if (window.confirm(`¿Estás seguro de que deseas eliminar "${product.name}"? Esta acción no se puede deshacer y también se archivará el producto en Stripe.`)) {
+      deleteProductMutation.mutate(product.id);
+    }
+  };
+
   // Category mutations
   const createCategoryMutation = useMutation({
     mutationFn: (data: any) => apiRequest("/api/store/categories", { method: "POST", body: JSON.stringify(data) }),
@@ -444,7 +451,7 @@ function AdminStoreContent() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => deleteProductMutation.mutate(product.id)}
+                          onClick={() => handleDeleteProduct(product)}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

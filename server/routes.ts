@@ -1110,6 +1110,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           // If price changed, create new price (Stripe prices are immutable)
           if (updatedProduct.price !== undefined && updatedProduct.stripePriceId) {
+            // Get the original product to compare prices
+            const originalProduct = await storage.getProduct(id);
+            
+            if (originalProduct && (originalProduct.price !== updatedProduct.price || (originalProduct.currency || 'MXN') !== (updatedProduct.currency || 'MXN'))) {
+              // Deactivate old price
+              try {
+                await stripeClient.prices.update(originalProduct.stripePriceId, {
+                  active: false
+                });
+                console.log(`Deactivated old price: ${originalProduct.stripePriceId}`);
+              } catch (error) {
+                console.warn(`Could not deactivate old price ${originalProduct.stripePriceId}:`, error);
+              }
+            }
+
             const stripePrice = await stripeClient.prices.create({
               product: updatedProduct.stripeProductId,
               unit_amount: updatedProduct.price,
@@ -1144,12 +1159,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.delete("/api/store/products/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
-    const { id } = req.params;
-    const deleted = await storage.deleteProduct(id);
-    if (!deleted) {
-      return res.status(404).json({ message: "Product not found" });
+    try {
+      const { id } = req.params;
+      
+      // Get product before deletion to access Stripe IDs
+      const product = await storage.getProduct(id);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      // Delete from local storage first
+      const deleted = await storage.deleteProduct(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      // Delete from Stripe if it has Stripe IDs and payment config is active
+      try {
+        const paymentConfig = await storage.getPaymentConfig();
+        if (paymentConfig?.isActive && paymentConfig.stripeSecretKey && product.stripeProductId) {
+          const stripeClient = new Stripe(paymentConfig.stripeSecretKey, {
+            apiVersion: "2025-07-30.basil",
+          });
+
+          // Archive the product in Stripe (can't delete products with prices)
+          await stripeClient.products.update(product.stripeProductId, {
+            active: false
+          });
+
+          // Deactivate the price if it exists
+          if (product.stripePriceId) {
+            try {
+              await stripeClient.prices.update(product.stripePriceId, {
+                active: false
+              });
+            } catch (priceError) {
+              console.warn(`Could not deactivate price ${product.stripePriceId}:`, priceError);
+            }
+          }
+
+          console.log(`Product ${product.name} archived in Stripe: ${product.stripeProductId}`);
+        }
+      } catch (stripeError: any) {
+        console.error("Error archiving product in Stripe:", stripeError);
+        // Don't fail the deletion if Stripe operations fail
+      }
+
+      res.json({ message: "Product deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: error instanceof Error ? error.message : "Failed to delete product" });
     }
-    res.json({ message: "Product deleted successfully" });
   });
 
   // Product Variants
