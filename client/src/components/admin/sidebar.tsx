@@ -71,7 +71,7 @@ export function AdminSidebar() {
 
   // Filter items based on user role and active modules
   const isSuperuser = (currentUser as any)?.role === 'superuser';
-  const modules = config?.config?.frontpage?.modulos || {};
+  const modules = (config as any)?.config?.frontpage?.modulos || {};
   
   const sidebarItems = getAllSidebarItems().filter(item => {
     // Superuser sees everything

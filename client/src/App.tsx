@@ -96,7 +96,17 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Router />
-        <InlineEditor />
+        <InlineEditor 
+          isEditMode={false}
+          canEdit={false}
+          editableElements={[]}
+          activeElement={null}
+          onElementClick={() => {}}
+          onElementUpdate={() => {}}
+          onModeToggle={() => {}}
+          onCancel={() => {}}
+          onSave={() => {}}
+        />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

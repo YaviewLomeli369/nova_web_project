@@ -1286,6 +1286,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(products);
   });
 
+  // Inventory movements - unified endpoints for admin panel
+  app.get("/api/inventory/movements", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    const { productId } = req.query;
+    const movements = await storage.getInventoryMovements(productId as string);
+    res.json(movements);
+  });
+
+  app.post("/api/inventory/movements", requireAuth, requireRole(['admin', 'superuser', 'staff']), async (req, res) => {
+    try {
+      const movementData = insertInventoryMovementSchema.parse({
+        ...req.body,
+        createdBy: (req as any).userId
+      });
+      const movement = await storage.createInventoryMovement(movementData);
+      
+      // Update product stock based on movement type
+      if (req.body.productId) {
+        const product = await storage.getProduct(req.body.productId);
+        if (product) {
+          let newStock = product.stock;
+          
+          if (req.body.type === 'in') {
+            newStock += req.body.quantity;
+          } else if (req.body.type === 'out') {
+            newStock = Math.max(0, newStock - req.body.quantity);
+          } else if (req.body.type === 'adjustment') {
+            newStock = Math.max(0, req.body.quantity); // Set absolute value for adjustments
+          }
+          
+          await storage.updateProductStock(req.body.productId, newStock);
+        }
+      }
+      
+      res.json(movement);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
   // Shopping Cart
   app.get("/api/store/cart", async (req, res) => {
     const { userId, sessionId } = req.query;
