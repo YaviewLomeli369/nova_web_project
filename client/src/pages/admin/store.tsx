@@ -72,10 +72,43 @@ function AdminStoreContent() {
     queryFn: () => apiRequest("/api/store/orders", { method: "GET" }),
   });
 
+  // State for order management
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [showOrderDetails, setShowOrderDetails] = useState(false);
+  const [showOrderEdit, setShowOrderEdit] = useState(false);
+
   // Fetch customers
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/store/customers"],
     queryFn: () => apiRequest("/api/store/customers", { method: "GET" }),
+  });
+
+  // Update order mutation
+  const updateOrderMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      return await apiRequest(`/api/store/orders/${id}`, { method: "PUT", body: data });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/orders"] });
+      toast({
+        title: "Pedido actualizado",
+        description: "El estado del pedido se ha actualizado correctamente",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo actualizar el pedido",
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Fetch order items for selected order
+  const { data: orderItems = [] } = useQuery({
+    queryKey: ["/api/store/orders", selectedOrder?.id, "items"],
+    queryFn: () => apiRequest(`/api/store/orders/${selectedOrder.id}/items`, { method: "GET" }),
+    enabled: !!selectedOrder
   });
 
   // Product mutations
@@ -154,21 +187,7 @@ function AdminStoreContent() {
     },
   });
 
-  const updateOrderMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => 
-      apiRequest(`/api/store/orders/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/store/orders"] });
-      toast({ title: "Pedido actualizado exitosamente" });
-    },
-    onError: (error: any) => {
-      toast({ 
-        title: "Error", 
-        description: error.message || "Error al actualizar pedido",
-        variant: "destructive" 
-      });
-    },
-  });
+
 
   // Image upload mutation
   const updateProductImageMutation = useMutation({
@@ -527,7 +546,14 @@ function AdminStoreContent() {
                           <SelectItem value="cancelled">Cancelado</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          setSelectedOrder(order);
+                          setShowOrderDetails(true);
+                        }}
+                      >
                         <Eye className="w-4 h-4" />
                       </Button>
                     </div>
@@ -896,6 +922,236 @@ function AdminStoreContent() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Order Details Dialog */}
+      <Dialog open={showOrderDetails} onOpenChange={setShowOrderDetails}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Detalles del Pedido #{selectedOrder?.orderNumber}</DialogTitle>
+            <DialogDescription>
+              Información completa del pedido
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedOrder && (
+            <div className="space-y-6">
+              {/* Order Status and Info */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Estado</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Badge className={getStatusColor(selectedOrder.status)}>
+                      {selectedOrder.status === 'confirmed' ? 'Confirmado' :
+                       selectedOrder.status === 'pending' ? 'Pendiente' :
+                       selectedOrder.status === 'shipped' ? 'Enviado' :
+                       selectedOrder.status === 'delivered' ? 'Entregado' :
+                       selectedOrder.status === 'cancelled' ? 'Cancelado' :
+                       selectedOrder.status}
+                    </Badge>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Pago</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Badge variant={selectedOrder.paymentStatus === 'paid' ? 'default' : 'destructive'}>
+                      {selectedOrder.paymentStatus === 'paid' ? 'Pagado' : 'Pendiente'}
+                    </Badge>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {selectedOrder.paymentMethod === 'stripe' ? 'Tarjeta de Crédito' : selectedOrder.paymentMethod}
+                    </p>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">Total</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-bold">
+                      {formatPrice(selectedOrder.total, selectedOrder.currency)}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Customer Info */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Información del Cliente</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <p><strong>Fecha:</strong> {new Date(selectedOrder.createdAt).toLocaleString('es-MX')}</p>
+                      <p><strong>Email:</strong> {selectedOrder.guestEmail || 'Cliente registrado'}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Shipping Address */}
+              {selectedOrder.shippingAddress && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Dirección de Envío</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {(() => {
+                      try {
+                        const address = typeof selectedOrder.shippingAddress === 'string' 
+                          ? JSON.parse(selectedOrder.shippingAddress) 
+                          : selectedOrder.shippingAddress;
+                        return (
+                          <div className="space-y-2">
+                            <p><strong>{address.firstName} {address.lastName}</strong></p>
+                            <p>{address.address1}</p>
+                            {address.address2 && <p>{address.address2}</p>}
+                            <p>{address.city}, {address.state} {address.zipCode}</p>
+                            <p>{address.country}</p>
+                            {address.phone && <p><strong>Tel:</strong> {address.phone}</p>}
+                          </div>
+                        );
+                      } catch (e) {
+                        return <p>{selectedOrder.shippingAddress}</p>;
+                      }
+                    })()}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Order Items */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Productos</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {orderItems.map((item: any, index: number) => (
+                      <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div className="flex-1">
+                          <h4 className="font-medium">{item.productName}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            Cantidad: {item.quantity} × {formatPrice(item.unitPrice, selectedOrder.currency)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-medium">
+                            {formatPrice(item.totalPrice, selectedOrder.currency)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    
+                    <div className="border-t pt-4">
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium">Subtotal:</span>
+                        <span>{formatPrice(selectedOrder.subtotal || selectedOrder.total, selectedOrder.currency)}</span>
+                      </div>
+                      <div className="flex justify-between items-center font-bold text-lg mt-2">
+                        <span>Total:</span>
+                        <span>{formatPrice(selectedOrder.total, selectedOrder.currency)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Actions */}
+              <div className="flex justify-between">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowOrderDetails(false);
+                    setShowOrderEdit(true);
+                  }}
+                >
+                  <Edit className="w-4 h-4 mr-2" />
+                  Editar Estado
+                </Button>
+                
+                <Button onClick={() => setShowOrderDetails(false)}>
+                  Cerrar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Order Edit Dialog */}
+      <Dialog open={showOrderEdit} onOpenChange={setShowOrderEdit}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Pedido #{selectedOrder?.orderNumber}</DialogTitle>
+            <DialogDescription>
+              Actualiza el estado y información del pedido
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedOrder && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Estado del Pedido</Label>
+                <Select
+                  defaultValue={selectedOrder.status}
+                  onValueChange={(value) => 
+                    updateOrderMutation.mutate({ 
+                      id: selectedOrder.id, 
+                      data: { status: value } 
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pendiente</SelectItem>
+                    <SelectItem value="confirmed">Confirmado</SelectItem>
+                    <SelectItem value="processing">Procesando</SelectItem>
+                    <SelectItem value="shipped">Enviado</SelectItem>
+                    <SelectItem value="delivered">Entregado</SelectItem>
+                    <SelectItem value="cancelled">Cancelado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Estado del Pago</Label>
+                <Select
+                  defaultValue={selectedOrder.paymentStatus}
+                  onValueChange={(value) => 
+                    updateOrderMutation.mutate({ 
+                      id: selectedOrder.id, 
+                      data: { paymentStatus: value } 
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Pendiente</SelectItem>
+                    <SelectItem value="paid">Pagado</SelectItem>
+                    <SelectItem value="refunded">Reembolsado</SelectItem>
+                    <SelectItem value="cancelled">Cancelado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowOrderEdit(false)}>
+                  Cancelar
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

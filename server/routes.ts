@@ -2162,6 +2162,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Confirm payment and create order
   app.post("/api/store/checkout", async (req, res) => {
+    console.log("Received checkout request:", req.body);
     try {
       const { paymentIntentId, customerInfo, orderItems, shippingAddress } = req.body;
       
@@ -2184,6 +2185,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Validate stock availability and calculate total
       let total = 0;
+      if (!orderItems || orderItems.length === 0) {
+        return res.status(400).json({ error: "Order items are required" });
+      }
+      
       for (const item of orderItems) {
         const product = await storage.getProduct(item.productId);
         if (!product) {
@@ -2210,18 +2215,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create customer if needed
-      let customer;
-      if (customerInfo.email) {
-        const existingCustomers = await storage.getAllCustomers();
-        customer = existingCustomers.find(c => c.firstName === customerInfo.firstName && c.lastName === customerInfo.lastName);
-        
-        if (!customer) {
-          customer = await storage.createCustomer({
-            firstName: customerInfo.firstName,
-            lastName: customerInfo.lastName,
-            phone: customerInfo.phone,
-            userId: null // Anonymous customer
-          });
+      let customer = null;
+      if (customerInfo && (customerInfo.email || customerInfo.firstName)) {
+        try {
+          const existingCustomers = await storage.getAllCustomers();
+          customer = existingCustomers.find(c => 
+            c.firstName === customerInfo.firstName && 
+            c.lastName === customerInfo.lastName
+          );
+          
+          if (!customer) {
+            customer = await storage.createCustomer({
+              firstName: customerInfo.firstName || '',
+              lastName: customerInfo.lastName || '',
+              phone: customerInfo.phone || '',
+              userId: null // Anonymous customer
+            });
+          }
+        } catch (customerError) {
+          console.error("Error creating customer:", customerError);
+          // Continue without customer - order can still be created
         }
       }
 
@@ -2299,6 +2312,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(orderItems);
     } catch (error) {
       res.status(500).json({ message: "Error fetching order items" });
+    }
+  });
+
+  // Update order endpoint
+  app.put("/api/store/orders/:id", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updateData = req.body;
+      
+      const updatedOrder = await storage.updateOrder(id, updateData);
+      res.json(updatedOrder);
+    } catch (error: any) {
+      console.error("Error updating order:", error);
+      res.status(500).json({ message: "Error updating order: " + error.message });
+    }
+  });
+
+  // Get customers endpoint
+  app.get("/api/store/customers", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
+    try {
+      const customers = await storage.getAllCustomers();
+      res.json(customers);
+    } catch (error) {
+      res.status(500).json({ message: "Error fetching customers" });
     }
   });
 
