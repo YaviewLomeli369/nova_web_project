@@ -349,13 +349,13 @@ export default function AdminEmailConfig() {
               <Separator />
 
               <div className="flex gap-3">
-                <Button
+                {/* <Button
                   onClick={handleTestConnection}
                   variant="outline"
                   disabled={testingConnection || testConnectionMutation.isPending}
                 >
                   {testingConnection ? "Probando..." : "Probar Conexión"}
-                </Button>
+                </Button> */}
                 
                 <Button
                   onClick={handleSendTestEmail}

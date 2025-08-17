@@ -1033,7 +1033,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const stripePrice = await stripeClient.prices.create({
             product: stripeProduct.id,
             unit_amount: product.price, // Price is already in cents
-            currency: 'usd',
+            currency: (product.currency || 'MXN').toLowerCase(),
           });
 
           // Update product with Stripe IDs
@@ -1093,7 +1093,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const stripePrice = await stripeClient.prices.create({
               product: updatedProduct.stripeProductId,
               unit_amount: updatedProduct.price,
-              currency: 'usd',
+              currency: (updatedProduct.currency || 'MXN').toLowerCase(),
             });
 
             // Update with new price ID
@@ -2115,7 +2115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Create test transporter with current database config
-      const nodemailer = require('nodemailer');
+      const nodemailer = (await import('nodemailer')).default;
       const transporter = nodemailer.createTransporter({
         host: configData.smtpHost,
         port: configData.smtpPort || 587,
@@ -2169,6 +2169,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false, 
         message: error instanceof Error ? error.message : "Failed to send test email"
       });
+    }
+  });
+
+  // Object Storage URL normalization
+  app.post("/api/objects/normalize-url", async (req, res) => {
+    try {
+      const { url } = req.body;
+      if (!url) {
+        return res.status(400).json({ error: "URL is required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const normalizedUrl = objectStorageService.normalizeObjectEntityPath(url);
+      
+      res.json({ normalizedUrl });
+    } catch (error) {
+      console.error("Error normalizing URL:", error);
+      res.status(500).json({ error: "Failed to normalize URL" });
     }
   });
 

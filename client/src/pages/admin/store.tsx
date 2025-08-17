@@ -166,7 +166,7 @@ function AdminStoreContent() {
   // Image upload mutation
   const updateProductImageMutation = useMutation({
     mutationFn: ({ id, imageURL }: { id: string; imageURL: string }) => 
-      apiRequest(`/api/store/products/${id}/image`, { method: "PUT", body: JSON.stringify({ imageURL }) }),
+      apiRequest(`/api/store/products/${id}`, { method: "PUT", body: JSON.stringify({ images: [imageURL] }) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
       toast({ title: "Imagen actualizada exitosamente" });
@@ -200,18 +200,38 @@ function AdminStoreContent() {
     }
   };
 
-  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+  const handleUploadComplete = async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
     if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
       const imageURL = uploadedFile.uploadURL;
       
-      if (imageURL && selectedProduct?.id) {
-        // Update existing product
-        updateProductImageMutation.mutate({ id: selectedProduct.id, imageURL });
-      } else if (imageURL) {
-        // Store temporarily for new product
-        setTempImageUrl(imageURL);
-        toast({ title: "Imagen subida exitosamente", description: "Se aplicará al guardar el producto" });
+      if (imageURL) {
+        try {
+          // Normalize the URL to get the proper object path
+          const response = await apiRequest("/api/objects/normalize-url", {
+            method: "POST",
+            body: JSON.stringify({ url: imageURL })
+          });
+          
+          const normalizedURL = response.normalizedUrl || imageURL;
+          
+          if (selectedProduct?.id) {
+            // Update existing product
+            updateProductImageMutation.mutate({ id: selectedProduct.id, imageURL: normalizedURL });
+          } else {
+            // Store temporarily for new product
+            setTempImageUrl(normalizedURL);
+            toast({ title: "Imagen subida exitosamente", description: "Se aplicará al guardar el producto" });
+          }
+        } catch (error) {
+          // Fallback to original URL if normalization fails
+          if (selectedProduct?.id) {
+            updateProductImageMutation.mutate({ id: selectedProduct.id, imageURL });
+          } else {
+            setTempImageUrl(imageURL);
+            toast({ title: "Imagen subida exitosamente", description: "Se aplicará al guardar el producto" });
+          }
+        }
       } else {
         toast({ 
           title: "Error", 
@@ -237,8 +257,9 @@ function AdminStoreContent() {
       name: formData.get("name"),
       description: formData.get("description"),
       shortDescription: formData.get("shortDescription"),
-      price: parseInt(formData.get("price") as string) * 100, // Convert to cents
-      comparePrice: formData.get("comparePrice") ? parseInt(formData.get("comparePrice") as string) * 100 : null,
+      price: Math.round(parseFloat(formData.get("price") as string) * 100), // Convert to cents
+      currency: formData.get("currency") || "MXN",
+      comparePrice: formData.get("comparePrice") ? Math.round(parseFloat(formData.get("comparePrice") as string) * 100) : null,
       categoryId: formData.get("categoryId"),
       stock: parseInt(formData.get("stock") as string),
       lowStockThreshold: parseInt(formData.get("lowStockThreshold") as string),
@@ -272,8 +293,15 @@ function AdminStoreContent() {
     createCategoryMutation.mutate(categoryData);
   };
 
-  const formatPrice = (price: number) => {
-    return `$${(price / 100).toFixed(2)}`;
+  const formatPrice = (price: number, currency: string = 'MXN') => {
+    const amount = (price / 100).toFixed(2);
+    const currencySymbols: { [key: string]: string } = {
+      'MXN': '$',
+      'USD': 'US$',
+      'EUR': '€'
+    };
+    const symbol = currencySymbols[currency] || currency + ' ';
+    return `${symbol}${amount}`;
   };
 
   const getStatusColor = (status: string) => {
@@ -397,7 +425,7 @@ function AdminStoreContent() {
                         </div>
                         <p className="text-sm text-muted-foreground">{product.shortDescription}</p>
                         <div className="flex items-center gap-4 mt-2 text-sm">
-                          <span className="font-medium">{formatPrice(product.price)}</span>
+                          <span className="font-medium">{formatPrice(product.price, product.currency)}</span>
                           <span>Stock: {product.stock}</span>
                           <span>SKU: {product.sku}</span>
                         </div>
@@ -455,7 +483,7 @@ function AdminStoreContent() {
                         {order.guestEmail || 'Cliente registrado'}
                       </p>
                       <div className="flex items-center gap-4 mt-2 text-sm">
-                        <span className="font-medium">{formatPrice(order.total)}</span>
+                        <span className="font-medium">{formatPrice(order.total, order.currency)}</span>
                         <span>{new Date(order.createdAt).toLocaleDateString()}</span>
                       </div>
                     </div>
@@ -666,6 +694,19 @@ function AdminStoreContent() {
                   defaultValue={selectedProduct ? (selectedProduct.price / 100).toFixed(2) : ''}
                   required
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="currency">Moneda</Label>
+                <Select name="currency" defaultValue={selectedProduct?.currency || "MXN"}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MXN">MXN - Peso Mexicano</SelectItem>
+                    <SelectItem value="USD">USD - Dólar Americano</SelectItem>
+                    <SelectItem value="EUR">EUR - Euro</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="comparePrice">Precio de Comparación</Label>

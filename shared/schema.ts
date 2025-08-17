@@ -105,6 +105,7 @@ export const products = pgTable("products", {
   description: text("description"),
   shortDescription: text("short_description"),
   price: integer("price").notNull(), // in cents
+  currency: text("currency").default("MXN"), // Currency for the product
   comparePrice: integer("compare_price"), // original price for discounts
   categoryId: varchar("category_id").references(() => productCategories.id),
   stock: integer("stock").default(0),
