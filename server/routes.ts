@@ -1977,6 +1977,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Valid amount is required" });
       }
 
+      // Minimum amount validation based on currency
+      const minimumAmounts = {
+        'usd': 0.50,
+        'mxn': 10.00,
+        'eur': 0.50,
+        'cad': 0.50
+      };
+      
+      const minAmount = minimumAmounts[currency.toLowerCase()] || 0.50;
+      if (amount < minAmount) {
+        return res.status(400).json({ 
+          error: `Minimum amount is ${minAmount.toLocaleString('en-US', { 
+            style: 'currency', 
+            currency: currency.toUpperCase() 
+          })}` 
+        });
+      }
+
       // Get payment config to use the correct Stripe instance
       const paymentConfig = await storage.getPaymentConfig();
       if (!paymentConfig?.isActive || !paymentConfig.stripeSecretKey) {
@@ -2013,8 +2031,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { paymentIntentId, customerInfo, orderItems, shippingAddress } = req.body;
       
+      // Get payment config to use the correct Stripe instance
+      const paymentConfig = await storage.getPaymentConfig();
+      if (!paymentConfig?.isActive || !paymentConfig.stripeSecretKey) {
+        return res.status(400).json({ error: "Payment processing not configured" });
+      }
+
+      const stripeClient = new Stripe(paymentConfig.stripeSecretKey, {
+        apiVersion: "2025-07-30.basil",
+      });
+
       // Verify payment intent was successful
-      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      const paymentIntent = await stripeClient.paymentIntents.retrieve(paymentIntentId);
       
       if (paymentIntent.status !== 'succeeded') {
         return res.status(400).json({ error: "Payment not completed" });

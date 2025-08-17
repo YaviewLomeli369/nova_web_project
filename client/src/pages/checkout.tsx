@@ -14,7 +14,7 @@ import { useLocation } from "wouter";
 // Load Stripe - this should use the public key from the database
 let stripePromise: Promise<any> | null = null;
 
-function CheckoutForm({ amount, productId }: { amount: number; productId: string }) {
+function CheckoutForm({ cartItems }: { cartItems: any[] }) {
   const stripe = useStripe();
   const elements = useElements();
   const { toast } = useToast();

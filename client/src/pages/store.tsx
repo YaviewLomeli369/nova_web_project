@@ -46,6 +46,7 @@ export default function Store() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [cart, setCart] = useState<any[]>([]);
   const [showCartModal, setShowCartModal] = useState(false);
+  const [productQuantities, setProductQuantities] = useState<{[key: string]: number}>({});
 
   // Fetch products
   const { data: products = [], isLoading: productsLoading } = useQuery({
@@ -216,10 +217,20 @@ export default function Store() {
       return;
     }
 
-    // For now, redirect to checkout page with the first product
-    // In a full implementation, you would handle multiple items
-    const firstItem = cart[0];
-    window.location.href = `/checkout?product=${firstItem.product.id}&quantity=${firstItem.quantity}`;
+    // Store cart items in localStorage and redirect to checkout
+    localStorage.setItem('checkoutItems', JSON.stringify(cart));
+    window.location.href = '/checkout';
+  };
+
+  const getProductQuantity = (productId: string) => {
+    return productQuantities[productId] || 1;
+  };
+
+  const setProductQuantity = (productId: string, quantity: number) => {
+    setProductQuantities(prev => ({
+      ...prev,
+      [productId]: Math.max(1, quantity)
+    }));
   };
 
   return (
@@ -521,45 +532,70 @@ export default function Store() {
                       )}
                     </div>
                     
-                    {selectedProduct.stock <= selectedProduct.lowStockThreshold && (
-                      <Badge variant="destructive" className="mb-2">
-                        ¡Pocas unidades disponibles!
-                      </Badge>
-                    )}
-                  </div>
-                  
-                  <p className="text-gray-600">{selectedProduct.description}</p>
-                  
-                  <div className="space-y-2 text-sm">
-                    <div>SKU: {selectedProduct.sku}</div>
-                    <div>Stock disponible: {selectedProduct.stock} unidades</div>
-                    {selectedProduct.weight && (
-                      <div>Peso: {selectedProduct.weight}g</div>
-                    )}
-                  </div>
-                  
-                  {selectedProduct.tags && selectedProduct.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {selectedProduct.tags.map((tag: string, index: number) => (
-                        <Badge key={index} variant="secondary">
-                          {tag}
+                    <p className="text-gray-600 mb-4">
+                      {selectedProduct.description || selectedProduct.shortDescription}
+                    </p>
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">Stock:</span>
+                        <Badge variant={selectedProduct.stock > 0 ? "secondary" : "destructive"}>
+                          {selectedProduct.stock > 0 ? `${selectedProduct.stock} disponibles` : "Agotado"}
                         </Badge>
-                      ))}
+                      </div>
+                      
+                      {selectedProduct.stock > 0 && (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">Cantidad:</span>
+                            <div className="flex items-center border rounded-lg">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setProductQuantity(
+                                  selectedProduct.id, 
+                                  Math.max(1, getProductQuantity(selectedProduct.id) - 1)
+                                )}
+                              >
+                                <Minus className="w-4 h-4" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min="1"
+                                max={selectedProduct.stock}
+                                value={getProductQuantity(selectedProduct.id)}
+                                onChange={(e) => setProductQuantity(
+                                  selectedProduct.id,
+                                  Math.min(selectedProduct.stock, Math.max(1, parseInt(e.target.value) || 1))
+                                )}
+                                className="w-20 text-center border-0"
+                              />
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setProductQuantity(
+                                  selectedProduct.id,
+                                  Math.min(selectedProduct.stock, getProductQuantity(selectedProduct.id) + 1)
+                                )}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          
+                          <Button 
+                            className="w-full" 
+                            onClick={() => {
+                              addToCart(selectedProduct, getProductQuantity(selectedProduct.id));
+                              setShowProductModal(false);
+                            }}
+                          >
+                            <ShoppingCart className="w-4 h-4 mr-2" />
+                            Agregar al Carrito
+                          </Button>
+                        </>
+                      )}
                     </div>
-                  )}
-                  
-                  <div className="flex gap-2">
-                    <Button 
-                      onClick={() => addToCart(selectedProduct)}
-                      disabled={selectedProduct.stock === 0}
-                      className="flex-1"
-                    >
-                      <ShoppingCart className="w-4 h-4 mr-2" />
-                      {selectedProduct.stock === 0 ? "Sin Stock" : "Agregar al Carrito"}
-                    </Button>
-                    <Button variant="outline">
-                      <Heart className="w-4 h-4" />
-                    </Button>
                   </div>
                 </div>
               </div>
@@ -570,98 +606,98 @@ export default function Store() {
 
       {/* Shopping Cart Modal */}
       <Dialog open={showCartModal} onOpenChange={setShowCartModal}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle>Carrito de Compras</DialogTitle>
             <DialogDescription>
-              {getCartItemCount()} artículo(s) en tu carrito
+              {getCartItemCount()} productos en tu carrito
             </DialogDescription>
           </DialogHeader>
           
-          <div className="space-y-4 max-h-96 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto">
             {cart.length === 0 ? (
-              <p className="text-center text-gray-600 py-8">
-                Tu carrito está vacío
-              </p>
+              <div className="text-center py-8">
+                <ShoppingCart className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                <p className="text-gray-500">Tu carrito está vacío</p>
+              </div>
             ) : (
-              cart.map((item) => (
-                <div key={item.product.id} className="flex items-center gap-4 p-4 border rounded-lg">
-                  <div className="w-16 h-16 bg-gray-200 rounded overflow-hidden flex-shrink-0">
-                    <img 
-                      src={getImageUrl(item.product.images)}
-                      alt={item.product.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/api/placeholder/400/300';
-                      }}
-                    />
-                  </div>
-                  
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{item.product.name}</h3>
-                    <p className="text-sm text-gray-600">{formatPrice(item.product.price, item.product.currency)}</p>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
-                    >
-                      <Minus className="w-4 h-4" />
-                    </Button>
-                    <span className="w-8 text-center">{item.quantity}</span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
-                      disabled={item.quantity >= item.product.stock}
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  
-                  <div className="text-right">
-                    <div className="font-semibold">
-                      {formatPrice(item.product.price * item.quantity, item.product.currency)}
+              <div className="space-y-4">
+                {cart.map((item) => (
+                  <div key={item.product.id} className="flex gap-4 p-4 border rounded-lg">
+                    <div className="w-16 h-16 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                      <img 
+                        src={getImageUrl(item.product.images)}
+                        alt={item.product.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/api/placeholder/400/300';
+                        }}
+                      />
                     </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => removeFromCart(item.product.id)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      Eliminar
-                    </Button>
+                    
+                    <div className="flex-1">
+                      <h4 className="font-medium">{item.product.name}</h4>
+                      <p className="text-sm text-gray-600">{getCategoryName(item.product.categoryId)}</p>
+                      <p className="font-semibold">
+                        {formatPrice(item.product.price, item.product.currency)}
+                      </p>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center border rounded">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </Button>
+                        <span className="px-3 py-1 text-sm">{item.quantity}</span>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => removeFromCart(item.product.id)}
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                
+                <div className="border-t pt-4">
+                  <div className="flex justify-between items-center text-lg font-bold">
+                    <span>Total:</span>
+                    <span>{formatPrice(getCartTotal(), getCartCurrency())}</span>
                   </div>
                 </div>
-              ))
+              </div>
             )}
           </div>
           
-          {cart.length > 0 && (
-            <div className="border-t pt-4">
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-lg font-semibold">Total:</span>
-                <span className="text-xl font-bold">{formatPrice(getCartTotal(), getCartCurrency())}</span>
-              </div>
-              
-              <DialogFooter>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowCartModal(false)}
-                >
-                  Continuar Comprando
+          <DialogFooter>
+            {cart.length > 0 && (
+              <div className="flex gap-2 w-full">
+                <Button variant="outline" onClick={() => setCart([])} className="flex-1">
+                  Vaciar Carrito
                 </Button>
-                <Button onClick={handleCheckout}>
+                <Button onClick={handleCheckout} className="flex-1">
                   Proceder al Checkout
                 </Button>
-              </DialogFooter>
-            </div>
-          )}
+              </div>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
-      
+
       <Footer />
     </div>
   );
