@@ -1019,6 +1019,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             apiVersion: "2025-07-30.basil",
           });
 
+          // Convert relative image paths to absolute URLs for Stripe
+          const imageUrls = Array.isArray(product.images) 
+            ? product.images.map(img => {
+                if (img.startsWith('/objects/')) {
+                  return `${req.protocol}://${req.get('host')}${img}`;
+                }
+                return img;
+              })
+            : [];
+
           // Create product in Stripe
           const stripeProduct = await stripeClient.products.create({
             name: product.name,
@@ -1026,7 +1036,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             metadata: {
               localProductId: product.id,
             },
-            images: Array.isArray(product.images) ? product.images : [],
+            images: imageUrls,
           });
 
           // Create price in Stripe
@@ -1081,11 +1091,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
             apiVersion: "2025-07-30.basil",
           });
 
+          // Convert relative image paths to absolute URLs for Stripe
+          const imageUrls = Array.isArray(updatedProduct.images) 
+            ? updatedProduct.images.map(img => {
+                if (img.startsWith('/objects/')) {
+                  return `${req.protocol}://${req.get('host')}${img}`;
+                }
+                return img;
+              })
+            : [];
+
           // Update product in Stripe
           await stripeClient.products.update(updatedProduct.stripeProductId, {
             name: updatedProduct.name,
             description: updatedProduct.description ?? undefined,
-            images: Array.isArray(updatedProduct.images) ? updatedProduct.images : [],
+            images: imageUrls,
           });
 
           // If price changed, create new price (Stripe prices are immutable)

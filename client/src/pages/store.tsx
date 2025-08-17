@@ -89,8 +89,34 @@ export default function Store() {
       }
     });
 
-  const formatPrice = (price: number) => {
-    return `$${(price / 100).toFixed(2)}`;
+  const formatPrice = (price: number, currency: string = 'MXN') => {
+    const amount = (price / 100).toFixed(2);
+    const currencySymbols: { [key: string]: string } = {
+      'MXN': '$',
+      'USD': 'US$',
+      'EUR': '€'
+    };
+    const symbol = currencySymbols[currency] || currency + ' ';
+    return `${symbol}${amount}`;
+  };
+
+  // Helper function to get image URL
+  const getImageUrl = (images: string | string[] | undefined): string => {
+    if (!images) return '/api/placeholder/400/300';
+    
+    const imageArray = Array.isArray(images) ? images : [images];
+    const firstImage = imageArray[0];
+    
+    if (!firstImage) return '/api/placeholder/400/300';
+    
+    // If it's already an absolute URL, return as is
+    if (firstImage.startsWith('http')) return firstImage;
+    
+    // If it's a relative path starting with /objects/, return as is (it will be served by our API)
+    if (firstImage.startsWith('/objects/')) return firstImage;
+    
+    // Default fallback
+    return '/api/placeholder/400/300';
   };
 
   const addToCart = (product: any, quantity: number = 1) => {
@@ -132,6 +158,11 @@ export default function Store() {
 
   const getCartTotal = () => {
     return cart.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+  };
+
+  // Get the currency from the first item in cart (assuming single currency per cart)
+  const getCartCurrency = () => {
+    return cart.length > 0 ? cart[0].product.currency || 'MXN' : 'MXN';
   };
 
   const getCartItemCount = () => {
@@ -218,18 +249,25 @@ export default function Store() {
               {featuredProducts.slice(0, 4).map((product: any) => (
                 <Card key={product.id} className="cursor-pointer hover:shadow-lg transition-shadow">
                   <CardContent className="p-4">
-                    <div className="aspect-square bg-gray-200 rounded-lg mb-3 flex items-center justify-center">
-                      <Eye className="w-8 h-8 text-gray-400" />
+                    <div className="aspect-square bg-gray-200 rounded-lg mb-3 overflow-hidden">
+                      <img 
+                        src={getImageUrl(product.images)}
+                        alt={product.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/api/placeholder/400/300';
+                        }}
+                      />
                     </div>
                     <Badge className="mb-2">Destacado</Badge>
                     <h3 className="font-semibold text-sm mb-1">{product.name}</h3>
                     <p className="text-xs text-gray-600 mb-2 line-clamp-2">{product.shortDescription}</p>
                     <div className="flex items-center justify-between">
                       <div className="flex flex-col">
-                        <span className="font-bold">{formatPrice(product.price)}</span>
+                        <span className="font-bold">{formatPrice(product.price, product.currency)}</span>
                         {product.comparePrice && (
                           <span className="text-xs text-gray-400 line-through">
-                            {formatPrice(product.comparePrice)}
+                            {formatPrice(product.comparePrice, product.currency)}
                           </span>
                         )}
                       </div>
@@ -334,8 +372,15 @@ export default function Store() {
                     viewMode === "list" 
                       ? "w-32 h-32" 
                       : "aspect-square"
-                  } bg-gray-200 rounded-lg ${viewMode === "grid" ? "mb-3" : ""} flex items-center justify-center flex-shrink-0`}>
-                    <Eye className="w-8 h-8 text-gray-400" />
+                  } bg-gray-200 rounded-lg ${viewMode === "grid" ? "mb-3" : ""} overflow-hidden flex-shrink-0`}>
+                    <img 
+                      src={getImageUrl(product.images)}
+                      alt={product.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/api/placeholder/400/300';
+                      }}
+                    />
                   </div>
                   
                   <div className={viewMode === "list" ? "flex-1" : ""}>
@@ -355,10 +400,10 @@ export default function Store() {
                     
                     <div className="flex items-center justify-between">
                       <div className="flex flex-col">
-                        <span className="font-bold">{formatPrice(product.price)}</span>
+                        <span className="font-bold">{formatPrice(product.price, product.currency)}</span>
                         {product.comparePrice && (
                           <span className="text-sm text-gray-400 line-through">
-                            {formatPrice(product.comparePrice)}
+                            {formatPrice(product.comparePrice, product.currency)}
                           </span>
                         )}
                       </div>
@@ -420,19 +465,26 @@ export default function Store() {
               </DialogHeader>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="aspect-square bg-gray-200 rounded-lg flex items-center justify-center">
-                  <Eye className="w-16 h-16 text-gray-400" />
+                <div className="aspect-square bg-gray-200 rounded-lg overflow-hidden">
+                  <img 
+                    src={getImageUrl(selectedProduct.images)}
+                    alt={selectedProduct.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = '/api/placeholder/400/300';
+                    }}
+                  />
                 </div>
                 
                 <div className="space-y-4">
                   <div>
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-2xl font-bold">
-                        {formatPrice(selectedProduct.price)}
+                        {formatPrice(selectedProduct.price, selectedProduct.currency)}
                       </span>
                       {selectedProduct.comparePrice && (
                         <span className="text-lg text-gray-400 line-through">
-                          {formatPrice(selectedProduct.comparePrice)}
+                          {formatPrice(selectedProduct.comparePrice, selectedProduct.currency)}
                         </span>
                       )}
                     </div>
@@ -502,13 +554,20 @@ export default function Store() {
             ) : (
               cart.map((item) => (
                 <div key={item.product.id} className="flex items-center gap-4 p-4 border rounded-lg">
-                  <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0">
-                    <Eye className="w-6 h-6 text-gray-400" />
+                  <div className="w-16 h-16 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                    <img 
+                      src={getImageUrl(item.product.images)}
+                      alt={item.product.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/api/placeholder/400/300';
+                      }}
+                    />
                   </div>
                   
                   <div className="flex-1">
                     <h3 className="font-semibold">{item.product.name}</h3>
-                    <p className="text-sm text-gray-600">{formatPrice(item.product.price)}</p>
+                    <p className="text-sm text-gray-600">{formatPrice(item.product.price, item.product.currency)}</p>
                   </div>
                   
                   <div className="flex items-center gap-2">
@@ -532,7 +591,7 @@ export default function Store() {
                   
                   <div className="text-right">
                     <div className="font-semibold">
-                      {formatPrice(item.product.price * item.quantity)}
+                      {formatPrice(item.product.price * item.quantity, item.product.currency)}
                     </div>
                     <Button
                       size="sm"
@@ -552,7 +611,7 @@ export default function Store() {
             <div className="border-t pt-4">
               <div className="flex justify-between items-center mb-4">
                 <span className="text-lg font-semibold">Total:</span>
-                <span className="text-xl font-bold">{formatPrice(getCartTotal())}</span>
+                <span className="text-xl font-bold">{formatPrice(getCartTotal(), getCartCurrency())}</span>
               </div>
               
               <DialogFooter>
