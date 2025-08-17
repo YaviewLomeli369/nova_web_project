@@ -2072,6 +2072,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Create payment intent for one-time payments
   app.post("/api/create-payment-intent", async (req, res) => {
+    console.log("Received payment intent request:", req.body);
     try {
       const { amount, currency = "mxn", metadata = {}, cartItems = [] } = req.body;
       

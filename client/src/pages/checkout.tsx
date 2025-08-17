@@ -267,10 +267,25 @@ export default function Checkout() {
   // Create payment intent
   const createPaymentIntent = useMutation({
     mutationFn: async (data: { amount: number; currency: string; cartItems: any[] }) => {
-      const response = await apiRequest("POST", "/api/create-payment-intent", data);
-      return response;
+      console.log("Creating payment intent with data:", data);
+      const response = await fetch("/api/create-payment-intent", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data)
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Payment intent creation failed:", errorText);
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
+      }
+      
+      return response.json();
     },
     onError: (error: any) => {
+      console.error("Payment intent mutation error:", error);
       toast({
         title: "Error",
         description: error.message || "No se pudo inicializar el pago",
