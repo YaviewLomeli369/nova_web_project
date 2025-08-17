@@ -53,7 +53,7 @@ function CheckoutForm({ cartItems, customerInfo, shippingAddress, paymentIntentI
         try {
           await apiRequest("/api/store/checkout", {
             method: "POST",
-            body: {
+            body: JSON.stringify({
               paymentIntentId,
               customerInfo,
               shippingAddress,
@@ -61,7 +61,7 @@ function CheckoutForm({ cartItems, customerInfo, shippingAddress, paymentIntentI
                 productId: item.product.id,
                 quantity: item.quantity
               }))
-            }
+            })
           });
 
           // Clear cart and checkout info
