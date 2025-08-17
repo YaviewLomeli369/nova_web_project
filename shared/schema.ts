@@ -88,6 +88,7 @@ export const contactInfo = pgTable("contact_info", {
   address: text("address"),
   hours: text("hours"),
   socialLinks: jsonb("social_links"),
+  mapsUrl: text("maps_url"),
 });
 
 // Product Categories

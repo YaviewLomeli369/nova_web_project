@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Table, 
@@ -65,6 +65,11 @@ export default function AdminContact() {
     hours: "",
     facebook: "",
     instagram: "",
+    twitter: "",
+    linkedin: "",
+    youtube: "",
+    tiktok: "",
+    mapsUrl: "",
   });
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -87,6 +92,11 @@ export default function AdminContact() {
         hours: contactInfo.hours || "",
         facebook: (contactInfo.socialLinks as any)?.facebook || "",
         instagram: (contactInfo.socialLinks as any)?.instagram || "",
+        twitter: (contactInfo.socialLinks as any)?.twitter || "",
+        linkedin: (contactInfo.socialLinks as any)?.linkedin || "",
+        youtube: (contactInfo.socialLinks as any)?.youtube || "",
+        tiktok: (contactInfo.socialLinks as any)?.tiktok || "",
+        mapsUrl: (contactInfo as any)?.mapsUrl || "",
       });
     }
   }, [contactInfo]);
@@ -95,8 +105,7 @@ export default function AdminContact() {
     mutationFn: async ({ id, data }: { id: string; data: Partial<ContactMessage> }) => {
       return await apiRequest(`/api/contact/messages/${id}`, {
         method: "PUT",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" }
+        body: JSON.stringify(data)
       });
     },
     onSuccess: () => {
@@ -125,12 +134,16 @@ export default function AdminContact() {
           email: data.email,
           address: data.address,
           hours: data.hours,
+          mapsUrl: data.mapsUrl,
           socialLinks: {
             facebook: data.facebook,
             instagram: data.instagram,
+            twitter: data.twitter,
+            linkedin: data.linkedin,
+            youtube: data.youtube,
+            tiktok: data.tiktok,
           },
-        }),
-        headers: { "Content-Type": "application/json" }
+        })
       });
     },
     onSuccess: () => {
@@ -191,8 +204,7 @@ export default function AdminContact() {
     mutationFn: async ({ id, reply }: { id: string; reply: string }) => {
       return await apiRequest(`/api/contact/messages/${id}/reply`, {
         method: "POST",
-        body: JSON.stringify({ reply }),
-        headers: { "Content-Type": "application/json" }
+        body: JSON.stringify({ reply })
       });
     },
     onSuccess: () => {
@@ -563,103 +575,134 @@ export default function AdminContact() {
           <TabsContent value="info" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Información de Contacto Pública</CardTitle>
+                <CardTitle>Información de Contacto</CardTitle>
+                <CardDescription>
+                  Configura la información de contacto que aparece en tu sitio web
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <form onSubmit={handleContactFormSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <CardContent className="space-y-6">
+                {/* Contact Basic Info */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium">Información Básica</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="phone">Teléfono</Label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="phone"
-                          type="tel"
-                          value={contactFormData.phone}
-                          onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
-                          className="pl-9"
-                          placeholder="+1 234 567 8900"
-                        />
-                      </div>
+                      <Label htmlFor="contact-phone">Teléfono</Label>
+                      <Input
+                        id="contact-phone"
+                        value={contactFormData.phone}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                        placeholder="(555) 123-4567"
+                      />
                     </div>
-
                     <div>
-                      <Label htmlFor="email">Email</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="email"
-                          type="email"
-                          value={contactFormData.email}
-                          onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
-                          className="pl-9"
-                          placeholder="contacto@empresa.com"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <Label htmlFor="address">Dirección</Label>
-                      <div className="relative">
-                        <MapPin className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="address"
-                          value={contactFormData.address}
-                          onChange={(e) => setContactFormData(prev => ({ ...prev, address: e.target.value }))}
-                          className="pl-9"
-                          placeholder="123 Main St, Ciudad, País"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <Label htmlFor="hours">Horarios de Atención</Label>
-                      <div className="relative">
-                        <Clock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="hours"
-                          value={contactFormData.hours}
-                          onChange={(e) => setContactFormData(prev => ({ ...prev, hours: e.target.value }))}
-                          className="pl-9"
-                          placeholder="Lunes a Viernes: 9:00 AM - 6:00 PM"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="facebook">Facebook</Label>
-                      <div className="relative">
-                        <Facebook className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="facebook"
-                          value={contactFormData.facebook}
-                          onChange={(e) => setContactFormData(prev => ({ ...prev, facebook: e.target.value }))}
-                          className="pl-9"
-                          placeholder="https://facebook.com/empresa"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="instagram">Instagram</Label>
-                      <div className="relative">
-                        <Instagram className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                        <Input
-                          id="instagram"
-                          value={contactFormData.instagram}
-                          onChange={(e) => setContactFormData(prev => ({ ...prev, instagram: e.target.value }))}
-                          className="pl-9"
-                          placeholder="https://instagram.com/empresa"
-                        />
-                      </div>
+                      <Label htmlFor="contact-email">Email</Label>
+                      <Input
+                        id="contact-email"
+                        type="email"
+                        value={contactFormData.email}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                        placeholder="contacto@empresa.com"
+                      />
                     </div>
                   </div>
+                  <div>
+                    <Label htmlFor="contact-address">Dirección</Label>
+                    <Input
+                      id="contact-address"
+                      value={contactFormData.address}
+                      onChange={(e) => setContactFormData(prev => ({ ...prev, address: e.target.value }))}
+                      placeholder="123 Main St, Ciudad, Estado 12345"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="contact-hours">Horarios</Label>
+                    <Input
+                      id="contact-hours"
+                      value={contactFormData.hours}
+                      onChange={(e) => setContactFormData(prev => ({ ...prev, hours: e.target.value }))}
+                      placeholder="Lunes-Viernes 9:00-18:00"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="contact-maps">URL de Google Maps</Label>
+                    <Input
+                      id="contact-maps"
+                      value={contactFormData.mapsUrl}
+                      onChange={(e) => setContactFormData(prev => ({ ...prev, mapsUrl: e.target.value }))}
+                      placeholder="https://maps.google.com/..."
+                    />
+                  </div>
+                </div>
 
-                  <Button type="submit" disabled={updateContactInfoMutation.isPending}>
-                    <Save className="mr-2 h-4 w-4" />
+                {/* Social Media Links */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium">Redes Sociales</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="contact-facebook">Facebook</Label>
+                      <Input
+                        id="contact-facebook"
+                        value={contactFormData.facebook}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, facebook: e.target.value }))}
+                        placeholder="https://facebook.com/empresa"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact-instagram">Instagram</Label>
+                      <Input
+                        id="contact-instagram"
+                        value={contactFormData.instagram}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, instagram: e.target.value }))}
+                        placeholder="https://instagram.com/empresa"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact-twitter">Twitter/X</Label>
+                      <Input
+                        id="contact-twitter"
+                        value={contactFormData.twitter}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, twitter: e.target.value }))}
+                        placeholder="https://twitter.com/empresa"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact-linkedin">LinkedIn</Label>
+                      <Input
+                        id="contact-linkedin"
+                        value={contactFormData.linkedin}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, linkedin: e.target.value }))}
+                        placeholder="https://linkedin.com/company/empresa"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact-youtube">YouTube</Label>
+                      <Input
+                        id="contact-youtube"
+                        value={contactFormData.youtube}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, youtube: e.target.value }))}
+                        placeholder="https://youtube.com/@empresa"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="contact-tiktok">TikTok</Label>
+                      <Input
+                        id="contact-tiktok"
+                        value={contactFormData.tiktok}
+                        onChange={(e) => setContactFormData(prev => ({ ...prev, tiktok: e.target.value }))}
+                        placeholder="https://tiktok.com/@empresa"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={() => updateContactInfoMutation.mutate(contactFormData)}
+                    disabled={updateContactInfoMutation.isPending}
+                  >
                     {updateContactInfoMutation.isPending ? "Guardando..." : "Guardar Información"}
                   </Button>
-                </form>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
