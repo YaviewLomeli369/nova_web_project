@@ -1,16 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AnimatedSection from "@/components/AnimatedSection";
+import type { ContactInfo } from "@shared/schema";
 
 export default function AvisoPrivacidad() {
   const { data: config } = useQuery({
     queryKey: ["/api/config"],
   });
 
+  const { data: contactInfo } = useQuery<ContactInfo>({
+    queryKey: ["/api/contact/info"],
+  });
+
   const configData = config?.config as any;
   const appearance = configData?.appearance || {};
   const companyName = appearance?.brandName || "La Empresa";
-  const contactEmail = configData?.contactEmail || "contacto@empresa.com";
+  const contactEmail = contactInfo?.email || "contacto@empresa.com";
   const currentDate = new Date().toLocaleDateString('es-MX', {
     year: 'numeric',
     month: 'long',

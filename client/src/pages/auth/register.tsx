@@ -22,8 +22,36 @@ export default function Register() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
+  const validatePassword = (password: string) => {
+    const minLength = password.length >= 8;
+    const hasUpper = /[A-Z]/.test(password);
+    const hasLower = /[a-z]/.test(password);
+    const hasNumber = /\d/.test(password);
+    const hasSymbol = /[@$!%*?&]/.test(password);
+    
+    return {
+      minLength,
+      hasUpper,
+      hasLower,
+      hasNumber,
+      hasSymbol,
+      isValid: minLength && hasUpper && hasLower && hasNumber && hasSymbol
+    };
+  };
+
+  const passwordValidation = validatePassword(password);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!passwordValidation.isValid) {
+      toast({
+        variant: "destructive",
+        title: "Contraseña insegura",
+        description: "La contraseña no cumple con los requisitos de seguridad",
+      });
+      return;
+    }
     
     if (password !== confirmPassword) {
       toast({
@@ -42,11 +70,11 @@ export default function Register() {
         });
         setLocation("/login");
       },
-      onError: () => {
+      onError: (error: any) => {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "No se pudo crear la cuenta",
+          description: error.message || "No se pudo crear la cuenta",
         });
       },
     });
@@ -112,6 +140,33 @@ export default function Register() {
                 required
                 placeholder="Crea una contraseña segura"
               />
+              {password && (
+                <div className="text-xs space-y-1 p-2 bg-muted rounded-md">
+                  <p className="font-medium text-muted-foreground">Requisitos de contraseña:</p>
+                  <div className="grid grid-cols-1 gap-1">
+                    <div className={`flex items-center gap-1 ${passwordValidation.minLength ? 'text-green-600' : 'text-red-500'}`}>
+                      <span>{passwordValidation.minLength ? '✓' : '✗'}</span>
+                      <span>Mínimo 8 caracteres</span>
+                    </div>
+                    <div className={`flex items-center gap-1 ${passwordValidation.hasUpper ? 'text-green-600' : 'text-red-500'}`}>
+                      <span>{passwordValidation.hasUpper ? '✓' : '✗'}</span>
+                      <span>Una mayúscula (A-Z)</span>
+                    </div>
+                    <div className={`flex items-center gap-1 ${passwordValidation.hasLower ? 'text-green-600' : 'text-red-500'}`}>
+                      <span>{passwordValidation.hasLower ? '✓' : '✗'}</span>
+                      <span>Una minúscula (a-z)</span>
+                    </div>
+                    <div className={`flex items-center gap-1 ${passwordValidation.hasNumber ? 'text-green-600' : 'text-red-500'}`}>
+                      <span>{passwordValidation.hasNumber ? '✓' : '✗'}</span>
+                      <span>Un número (0-9)</span>
+                    </div>
+                    <div className={`flex items-center gap-1 ${passwordValidation.hasSymbol ? 'text-green-600' : 'text-red-500'}`}>
+                      <span>{passwordValidation.hasSymbol ? '✓' : '✗'}</span>
+                      <span>Un símbolo (@$!%*?&)</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             
             <div className="space-y-2">

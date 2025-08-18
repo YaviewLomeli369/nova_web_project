@@ -378,7 +378,10 @@ export const emailConfig = pgTable("email_config", {
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
 }).extend({
-  securityCode: z.string().optional()
+  securityCode: z.string().optional(),
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres")
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, 
+      "La contraseña debe contener al menos: 1 mayúscula, 1 minúscula, 1 número y 1 símbolo (@$!%*?&)")
 });
 
 export const insertSiteConfigSchema = createInsertSchema(siteConfig).omit({
