@@ -21,6 +21,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { SiteConfig, Product, ProductCategory } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import AnimatedSection from "@/components/AnimatedSection";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Store() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -181,9 +182,14 @@ export default function Store() {
         <Navbar />
         <AnimatedSection>
           <div className="container mx-auto px-4 py-16">
-            <div className="text-center">
-              <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-              <p>Cargando productos...</p>
+            <div className="flex flex-col items-center space-y-4">
+              <Spinner size="lg" className="text-primary" />
+              <div className="text-center">
+                <h2 className="text-lg font-semibold text-foreground">Cargando productos...</h2>
+                <p className="text-sm text-muted-foreground">
+                  Por favor espere mientras cargamos la tienda.
+                </p>
+              </div>
             </div>
           </div>
         </AnimatedSection>

@@ -1,11 +1,13 @@
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { InlineEditor } from "@/components/inline-editor/InlineEditor";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useTheme } from "@/hooks/use-theme";
 import { ModuleRoute } from "@/components/module-route";
+import { LoadingPage } from "@/components/loading-page";
+import type { SiteConfig } from "@shared/schema";
 
 // Public pages
 import Home from "@/pages/home";
@@ -52,6 +54,17 @@ import NotFound from "@/pages/not-found";
 function Router() {
   // Apply theme dynamically
   useTheme();
+  
+  // Load the site configuration first to prevent 404 flashes
+  const { data: config, isLoading } = useQuery<SiteConfig>({
+    queryKey: ["/api/config"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Show loading while the main configuration loads
+  if (isLoading) {
+    return <LoadingPage />;
+  }
   
   return (
     <Switch>
@@ -106,15 +119,8 @@ function App() {
       <TooltipProvider>
         <Router />
         <InlineEditor 
-          isEditMode={false}
-          canEdit={false}
-          editableElements={[]}
-          activeElement={null}
-          onElementClick={() => {}}
-          onElementUpdate={() => {}}
-          onModeToggle={() => {}}
-          onCancel={() => {}}
-          onSave={() => {}}
+          value=""
+          onSave={async () => {}}
         />
         <WhatsAppWidget />
         <Toaster />

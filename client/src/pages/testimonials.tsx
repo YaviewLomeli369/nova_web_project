@@ -23,6 +23,7 @@ import type { Testimonial } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import AnimatedSection from "@/components/AnimatedSection";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Testimonials() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -90,8 +91,14 @@ export default function Testimonials() {
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+          <div className="flex flex-col items-center space-y-4 py-16">
+            <Spinner size="lg" className="text-primary" />
+            <div className="text-center">
+              <h2 className="text-lg font-semibold text-foreground">Cargando testimonios...</h2>
+              <p className="text-sm text-muted-foreground">
+                Por favor espere mientras cargamos las experiencias de nuestros clientes.
+              </p>
+            </div>
           </div>
         ) : (
           <div className="space-y-12">
