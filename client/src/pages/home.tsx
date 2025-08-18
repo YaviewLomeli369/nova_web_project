@@ -190,7 +190,11 @@ function Home() {
                     });
                   }}
                   placeholder="Nombre de la sección..."
-                  className="text-3xl font-bold text-gray-900 mb-4 block"
+                  className="text-3xl font-bold mb-4 block"
+                  style={{ 
+                    color: appearance.textColor || 'inherit',
+                    fontFamily: appearance.fontFamily || 'inherit'
+                  }}
                   tag="h2"
                 />
                 <InlineTextarea
@@ -202,19 +206,35 @@ function Home() {
                     });
                   }}
                   placeholder="Contenido de la sección..."
-                  className="text-lg text-gray-600 mb-6"
+                  className="text-lg mb-6 opacity-80"
+                  style={{ 
+                    color: appearance.textColor || 'inherit',
+                    fontFamily: appearance.fontFamily || 'inherit'
+                  }}
                   rows={4}
                 />
               </>
             ) : (
               <>
                 {section.name && (
-                  <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                  <h2 
+                    className="text-3xl font-bold mb-4"
+                    style={{ 
+                      color: appearance.textColor || 'inherit',
+                      fontFamily: appearance.fontFamily || 'inherit'
+                    }}
+                  >
                     {section.name}
                   </h2>
                 )}
                 {section.content && (
-                  <p className="text-lg text-gray-600 mb-6">
+                  <p 
+                    className="text-lg mb-6 opacity-80"
+                    style={{ 
+                      color: appearance.textColor || 'inherit',
+                      fontFamily: appearance.fontFamily || 'inherit'
+                    }}
+                  >
                     {section.content}
                   </p>
                 )}
@@ -232,19 +252,43 @@ function Home() {
       {/* Featured Testimonials */}
       {featuredTestimonials.length > 0 && (
         <AnimatedSection delay={0.2}>
-          <section className="py-16 bg-muted/50">
+          <section 
+            className="py-16"
+            style={{
+              backgroundColor: appearance.backgroundColor ? `${appearance.backgroundColor}20` : 'var(--muted)',
+            }}
+          >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="text-center mb-12">
-                <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                <h2 
+                  className="text-3xl font-bold mb-4"
+                  style={{ 
+                    color: appearance.textColor || 'inherit',
+                    fontFamily: appearance.fontFamily || 'inherit'
+                  }}
+                >
                   Lo que Dicen Nuestros Clientes
                 </h2>
-                <p className="text-lg text-gray-600">
+                <p 
+                  className="text-lg opacity-80"
+                  style={{ 
+                    color: appearance.textColor || 'inherit',
+                    fontFamily: appearance.fontFamily || 'inherit'
+                  }}
+                >
                   Testimonios reales de clientes satisfechos
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {featuredTestimonials.map((testimonial) => (
-                  <Card key={testimonial.id} className="h-full">
+                  <Card 
+                    key={testimonial.id} 
+                    className="h-full border"
+                    style={{
+                      backgroundColor: appearance.backgroundColor ? `${appearance.backgroundColor}10` : 'inherit',
+                      borderColor: appearance.primaryColor ? `${appearance.primaryColor}30` : 'inherit',
+                    }}
+                  >
                     <CardContent className="p-6 flex flex-col h-full">
                       <div className="flex items-center mb-4">
                         {[...Array(testimonial.rating ?? 5)].map((_, i) => (
@@ -254,11 +298,25 @@ function Home() {
                           <span key={i} className="text-gray-300">★</span>
                         ))}
                       </div>
-                      <blockquote className="text-gray-700 mb-4 flex-grow">
+                      <blockquote 
+                        className="mb-4 flex-grow opacity-90"
+                        style={{ 
+                          color: appearance.textColor || 'inherit',
+                          fontFamily: appearance.fontFamily || 'inherit'
+                        }}
+                      >
                         "{testimonial.content}"
                       </blockquote>
                       <div className="text-sm">
-                        <div className="font-semibold text-gray-900">{testimonial.name}</div>
+                        <div 
+                          className="font-semibold"
+                          style={{ 
+                            color: appearance.textColor || 'inherit',
+                            fontFamily: appearance.fontFamily || 'inherit'
+                          }}
+                        >
+                          {testimonial.name}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
