@@ -54,12 +54,13 @@ function Home() {
     [testimonials]
   );
   
-  const { configData, appearance, frontpage } = useMemo(() => {
+  const { configData, appearance, frontpage, modules } = useMemo(() => {
     const configData = config?.config as any;
     return {
       configData,
       appearance: configData?.appearance || {},
       frontpage: configData?.frontpage || {},
+      modules: configData?.frontpage?.modulos || {},
     };
   }, [config]);
 
@@ -113,9 +114,12 @@ function Home() {
               <Button size="lg" variant="secondary" asChild>
                 <Link href="/contact">Contáctanos</Link>
               </Button>
-              <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
-                <Link href="/store">Ver Tienda</Link>
-              </Button>
+              {/* Only show store button if store module is active */}
+              {modules.tienda?.activo && (
+                <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
+                  <Link href="/store">Ver Tienda</Link>
+                </Button>
+              )}
             </div>
           </div>
         </section>
@@ -243,10 +247,10 @@ function Home() {
                   <Card key={testimonial.id} className="h-full">
                     <CardContent className="p-6 flex flex-col h-full">
                       <div className="flex items-center mb-4">
-                        {[...Array(testimonial.rating)].map((_, i) => (
+                        {[...Array(testimonial.rating ?? 5)].map((_, i) => (
                           <span key={i} className="text-yellow-400">★</span>
                         ))}
-                        {[...Array(5 - testimonial.rating)].map((_, i) => (
+                        {[...Array(5 - (testimonial.rating ?? 5))].map((_, i) => (
                           <span key={i} className="text-gray-300">★</span>
                         ))}
                       </div>
@@ -255,9 +259,6 @@ function Home() {
                       </blockquote>
                       <div className="text-sm">
                         <div className="font-semibold text-gray-900">{testimonial.name}</div>
-                        {testimonial.company && (
-                          <div className="text-gray-600">{testimonial.company}</div>
-                        )}
                       </div>
                     </CardContent>
                   </Card>

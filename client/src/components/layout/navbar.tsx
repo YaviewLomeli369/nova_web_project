@@ -81,12 +81,14 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center space-x-2">
-            {/* Shopping Cart */}
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/store">
-                <ShoppingCart className="h-4 w-4" />
-              </Link>
-            </Button>
+            {/* Shopping Cart - Only show if store module is active */}
+            {modules.tienda?.activo && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/store">
+                  <ShoppingCart className="h-4 w-4" />
+                </Link>
+              </Button>
+            )}
 
             {/* Desktop Auth */}
             <div className="hidden sm:flex items-center space-x-2">

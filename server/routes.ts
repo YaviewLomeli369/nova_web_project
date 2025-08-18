@@ -208,6 +208,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ ...user, password: undefined });
   });
 
+  // Change password endpoint
+  app.post("/api/auth/change-password", requireAuth, async (req, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      const userId = (req as any).userId;
+      
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Current password and new password are required" });
+      }
+
+      if (newPassword.length < 6) {
+        return res.status(400).json({ message: "New password must be at least 6 characters long" });
+      }
+
+      // Get current user to verify current password
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Verify current password
+      if (user.password !== currentPassword) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      // Update password
+      const updatedUser = await storage.updateUser(userId, { password: newPassword });
+      if (!updatedUser) {
+        return res.status(500).json({ message: "Failed to update password" });
+      }
+
+      res.json({ message: "Password updated successfully" });
+    } catch (error) {
+      console.error("Error changing password:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Visual customizations endpoints
   app.get('/api/visual-customizations/:pageId', async (req, res) => {
     try {
@@ -274,10 +312,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(users.map(user => ({ ...user, password: undefined })));
   });
 
-  app.put("/api/users/:id", async (req, res) => {
+  app.put("/api/users/:id", requireAuth, async (req, res) => {
     try {
       const { id } = req.params;
-      const updatedUser = await storage.updateUser(id, req.body);
+      const currentUserId = (req as any).userId;
+      const currentUser = await storage.getUser(currentUserId);
+      
+      // Only allow users to update their own profile or admins/superusers to update any profile
+      if (currentUserId !== id && !['admin', 'superuser'].includes(currentUser?.role || '')) {
+        return res.status(403).json({ message: "Not authorized to update this profile" });
+      }
+
+      // Don't allow regular users to update sensitive fields
+      const updates = { ...req.body };
+      if (currentUser?.role !== 'superuser' && currentUser?.role !== 'admin') {
+        delete updates.role;
+        delete updates.isActive;
+      }
+      
+      // Don't allow password updates through this endpoint
+      delete updates.password;
+
+      const updatedUser = await storage.updateUser(id, updates);
       if (!updatedUser) {
         return res.status(404).json({ message: "User not found" });
       }
