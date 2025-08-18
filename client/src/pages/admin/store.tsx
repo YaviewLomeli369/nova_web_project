@@ -187,6 +187,22 @@ function AdminStoreContent() {
     },
   });
 
+  const deleteCategoryMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/store/categories/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/store/categories"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/store/products"] });
+      toast({ title: "Categoría eliminada exitosamente" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error", 
+        description: error.message || "Error al eliminar categoría",
+        variant: "destructive" 
+      });
+    },
+  });
+
 
 
   // Image upload mutation
@@ -618,7 +634,16 @@ function AdminStoreContent() {
                       <Button variant="outline" size="sm">
                         <Edit className="w-4 h-4" />
                       </Button>
-                      <Button variant="outline" size="sm">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          if (window.confirm(`¿Estás seguro de que deseas eliminar la categoría "${category.name}"? Esta acción no se puede deshacer.`)) {
+                            deleteCategoryMutation.mutate(category.id);
+                          }
+                        }}
+                        className="text-red-600 hover:text-red-700"
+                      >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>

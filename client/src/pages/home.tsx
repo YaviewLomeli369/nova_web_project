@@ -191,10 +191,6 @@ function Home() {
                   }}
                   placeholder="Nombre de la sección..."
                   className="text-3xl font-bold mb-4 block"
-                  style={{ 
-                    color: appearance.textColor || 'inherit',
-                    fontFamily: appearance.fontFamily || 'inherit'
-                  }}
                   tag="h2"
                 />
                 <InlineTextarea
@@ -207,10 +203,6 @@ function Home() {
                   }}
                   placeholder="Contenido de la sección..."
                   className="text-lg mb-6 opacity-80"
-                  style={{ 
-                    color: appearance.textColor || 'inherit',
-                    fontFamily: appearance.fontFamily || 'inherit'
-                  }}
                   rows={4}
                 />
               </>

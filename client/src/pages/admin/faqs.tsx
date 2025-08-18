@@ -88,6 +88,19 @@ export default function AdminFaqs() {
     },
   });
 
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest(`/api/faq-categories/${id}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/faq-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/faqs"] });
+      toast({ title: "Categoría eliminada correctamente" });
+    },
+  });
+
   const createFaqMutation = useMutation({
     mutationFn: async (data: { question: string; answer: string; categoryId?: string }) => {
       return await apiRequest("/api/faqs", {
@@ -497,17 +510,43 @@ export default function AdminFaqs() {
               <CardTitle>Categorías</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((category) => (
-                  <Badge key={category.id} variant="outline" className="px-3 py-1">
-                    {category.name}
-                    {category.description && (
-                      <span className="ml-2 text-xs text-gray-500">
-                        ({faqs?.filter(f => f.categoryId === category.id).length || 0} FAQs)
-                      </span>
-                    )}
-                  </Badge>
-                ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {categories.map((category) => {
+                  const faqCount = faqs?.filter(f => f.categoryId === category.id).length || 0;
+                  return (
+                    <div key={category.id} className="p-4 border rounded-lg bg-white shadow-sm">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <h3 className="font-medium text-gray-900">{category.name}</h3>
+                          {category.description && (
+                            <p className="text-sm text-gray-600 mt-1">{category.description}</p>
+                          )}
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem 
+                              onClick={() => deleteCategoryMutation.mutate(category.id)}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Eliminar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="secondary" className="text-xs">
+                          {faqCount} FAQ{faqCount !== 1 ? 's' : ''}
+                        </Badge>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
