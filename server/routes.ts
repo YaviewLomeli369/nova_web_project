@@ -2197,11 +2197,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         apiVersion: "2025-07-30.basil",
       });
 
+      // Ensure amount meets Stripe minimum requirements
+      let finalAmount = req.body.amount;
+      if (currency.toLowerCase() === 'mxn' && finalAmount < 10.00) {
+        finalAmount = 10.00;
+      }
+
       const paymentIntent = await stripeClient.paymentIntents.create({
-        amount: Math.round(req.body.amount * 100), // Convert to cents
+        amount: Math.round(finalAmount * 100), // Convert to cents
         currency,
         metadata: {
           ...metadata,
+          originalAmount: req.body.amount.toString(),
+          adjustedAmount: finalAmount.toString(),
           cartItems: JSON.stringify(cartItems)
         },
         automatic_payment_methods: {
