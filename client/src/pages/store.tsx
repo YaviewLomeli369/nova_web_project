@@ -31,8 +31,8 @@ export default function Store() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
-  const { data: siteConfig } = useQuery<SiteConfig>({
-    queryKey: ["/api/site-config"],
+  const { data: config } = useQuery<SiteConfig>({
+    queryKey: ["/api/config"],
   });
 
   const { data: products, isLoading } = useQuery<Product[]>({
@@ -66,7 +66,9 @@ export default function Store() {
     },
   });
 
-  const isStoreEnabled = siteConfig?.modules?.store?.isActive;
+  const configData = config?.config as any;
+  const modules = configData?.frontpage?.modulos || {};
+  const isStoreEnabled = modules.tienda?.activo;
   const categories = ["all", ...new Set(products?.map(p => p.category).filter(Boolean) || [])];
   
   const filteredProducts = products?.filter(p => {
