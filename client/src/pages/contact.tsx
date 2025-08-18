@@ -210,12 +210,12 @@ export default function Contact() {
                       </div>
                     )}
 
-                    {contactInfo?.businessHours && (
+                    {contactInfo?.hours && (
                       <div className="flex items-start gap-3">
                         <Clock className="h-5 w-5 text-primary mt-1" />
                         <div>
                           <h3 className="font-semibold text-gray-900">Horarios</h3>
-                          <p className="text-gray-600 whitespace-pre-line">{contactInfo.businessHours}</p>
+                          <p className="text-gray-600 whitespace-pre-line">{contactInfo.hours}</p>
                         </div>
                       </div>
                     )}
@@ -225,16 +225,18 @@ export default function Contact() {
             </Card>
 
             {/* Social Media */}
-            {(contactInfo?.facebook || contactInfo?.instagram || contactInfo?.twitter || contactInfo?.linkedin || contactInfo?.youtube || contactInfo?.tiktok) && (
+            {contactInfo?.socialLinks && 
+             typeof contactInfo.socialLinks === 'object' && 
+             Object.values(contactInfo.socialLinks).some(link => link && link !== '') && (
               <Card>
                 <CardHeader>
                   <CardTitle>Síguenos en Redes Sociales</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex flex-wrap gap-3">
-                    {contactInfo.facebook && (
+                    {(contactInfo.socialLinks as any).facebook && (contactInfo.socialLinks as any).facebook !== '' && (
                       <a
-                        href={contactInfo.facebook}
+                        href={(contactInfo.socialLinks as any).facebook}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -243,9 +245,9 @@ export default function Contact() {
                         Facebook
                       </a>
                     )}
-                    {contactInfo.instagram && (
+                    {(contactInfo.socialLinks as any).instagram && (contactInfo.socialLinks as any).instagram !== '' && (
                       <a
-                        href={contactInfo.instagram}
+                        href={(contactInfo.socialLinks as any).instagram}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-colors"
@@ -254,9 +256,9 @@ export default function Contact() {
                         Instagram
                       </a>
                     )}
-                    {contactInfo.twitter && (
+                    {(contactInfo.socialLinks as any).twitter && (contactInfo.socialLinks as any).twitter !== '' && (
                       <a
-                        href={contactInfo.twitter}
+                        href={(contactInfo.socialLinks as any).twitter}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-blue-400 text-white rounded-lg hover:bg-blue-500 transition-colors"
@@ -265,9 +267,9 @@ export default function Contact() {
                         Twitter
                       </a>
                     )}
-                    {contactInfo.linkedin && (
+                    {(contactInfo.socialLinks as any).linkedin && (contactInfo.socialLinks as any).linkedin !== '' && (
                       <a
-                        href={contactInfo.linkedin}
+                        href={(contactInfo.socialLinks as any).linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors"
@@ -276,9 +278,9 @@ export default function Contact() {
                         LinkedIn
                       </a>
                     )}
-                    {contactInfo.youtube && (
+                    {(contactInfo.socialLinks as any).youtube && (contactInfo.socialLinks as any).youtube !== '' && (
                       <a
-                        href={contactInfo.youtube}
+                        href={(contactInfo.socialLinks as any).youtube}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
@@ -287,9 +289,9 @@ export default function Contact() {
                         YouTube
                       </a>
                     )}
-                    {contactInfo.tiktok && (
+                    {(contactInfo.socialLinks as any).tiktok && (contactInfo.socialLinks as any).tiktok !== '' && (
                       <a
-                        href={contactInfo.tiktok}
+                        href={(contactInfo.socialLinks as any).tiktok}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors"

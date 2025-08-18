@@ -59,18 +59,20 @@ export default function AdminContactInfo() {
   // Actualizar formulario cuando cambian los datos - usando useEffect para evitar bucle infinito
   React.useEffect(() => {
     if (contactInfo && !form.formState.isDirty) {
+      // Extract data from the correct format
+      const socialLinks = (contactInfo as any)?.socialLinks || {};
       form.reset({
         phone: (contactInfo as any)?.phone || "",
         email: (contactInfo as any)?.email || "",
         address: (contactInfo as any)?.address || "",
-        businessHours: (contactInfo as any)?.businessHours || "",
+        businessHours: (contactInfo as any)?.hours || "",
         mapsUrl: (contactInfo as any)?.mapsUrl || "",
-        facebook: (contactInfo as any)?.facebook || "",
-        instagram: (contactInfo as any)?.instagram || "",
-        twitter: (contactInfo as any)?.twitter || "",
-        linkedin: (contactInfo as any)?.linkedin || "",
-        youtube: (contactInfo as any)?.youtube || "",
-        tiktok: (contactInfo as any)?.tiktok || "",
+        facebook: socialLinks.facebook || "",
+        instagram: socialLinks.instagram || "",
+        twitter: socialLinks.twitter || "",
+        linkedin: socialLinks.linkedin || "",
+        youtube: socialLinks.youtube || "",
+        tiktok: socialLinks.tiktok || "",
       });
     }
   }, [contactInfo, form]);
@@ -98,7 +100,24 @@ export default function AdminContactInfo() {
   const onSubmit = async (data: ContactInfoFormData) => {
     setIsLoading(true);
     try {
-      await updateContactInfo.mutateAsync(data);
+      // Transform data to match API format
+      const transformedData = {
+        phone: data.phone,
+        email: data.email,
+        address: data.address,
+        hours: data.businessHours, // API uses 'hours' not 'businessHours'
+        mapsUrl: data.mapsUrl,
+        socialLinks: {
+          facebook: data.facebook,
+          instagram: data.instagram,
+          twitter: data.twitter,
+          linkedin: data.linkedin,
+          youtube: data.youtube,
+          tiktok: data.tiktok,
+        }
+      };
+      
+      await updateContactInfo.mutateAsync(transformedData);
     } finally {
       setIsLoading(false);
     }
