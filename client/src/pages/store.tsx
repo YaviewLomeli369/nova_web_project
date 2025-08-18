@@ -36,7 +36,7 @@ export default function Store() {
   });
 
   const { data: products, isLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/store/products"],
   });
 
   const addToCartMutation = useMutation({
