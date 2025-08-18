@@ -210,12 +210,12 @@ export default function Contact() {
                       </div>
                     )}
 
-                    {contactInfo?.hours && (
+                    {contactInfo?.businessHours && (
                       <div className="flex items-start gap-3">
                         <Clock className="h-5 w-5 text-primary mt-1" />
                         <div>
                           <h3 className="font-semibold text-gray-900">Horarios</h3>
-                          <p className="text-gray-600">{contactInfo.hours}</p>
+                          <p className="text-gray-600 whitespace-pre-line">{contactInfo.businessHours}</p>
                         </div>
                       </div>
                     )}
@@ -225,16 +225,16 @@ export default function Contact() {
             </Card>
 
             {/* Social Media */}
-            {contactInfo?.socialLinks && Object.keys(contactInfo.socialLinks).length > 0 && (
+            {(contactInfo?.facebook || contactInfo?.instagram || contactInfo?.twitter || contactInfo?.linkedin || contactInfo?.youtube || contactInfo?.tiktok) && (
               <Card>
                 <CardHeader>
                   <CardTitle>Síguenos en Redes Sociales</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex gap-4">
-                    {contactInfo.socialLinks.facebook && (
+                  <div className="flex flex-wrap gap-3">
+                    {contactInfo.facebook && (
                       <a
-                        href={contactInfo.socialLinks.facebook}
+                        href={contactInfo.facebook}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -243,15 +243,59 @@ export default function Contact() {
                         Facebook
                       </a>
                     )}
-                    {contactInfo.socialLinks.instagram && (
+                    {contactInfo.instagram && (
                       <a
-                        href={contactInfo.socialLinks.instagram}
+                        href={contactInfo.instagram}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-colors"
                       >
                         <Instagram className="h-4 w-4" />
                         Instagram
+                      </a>
+                    )}
+                    {contactInfo.twitter && (
+                      <a
+                        href={contactInfo.twitter}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 px-4 py-2 bg-blue-400 text-white rounded-lg hover:bg-blue-500 transition-colors"
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        Twitter
+                      </a>
+                    )}
+                    {contactInfo.linkedin && (
+                      <a
+                        href={contactInfo.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 px-4 py-2 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors"
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        LinkedIn
+                      </a>
+                    )}
+                    {contactInfo.youtube && (
+                      <a
+                        href={contactInfo.youtube}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        YouTube
+                      </a>
+                    )}
+                    {contactInfo.tiktok && (
+                      <a
+                        href={contactInfo.tiktok}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors"
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        TikTok
                       </a>
                     )}
                   </div>
@@ -275,7 +319,7 @@ export default function Contact() {
             </AnimatedSection>
           </div>
 
-          {/* Map Placeholder */}
+          {/* Map Section */}
           {contactInfo?.address && (
             <AnimatedSection delay={0.6}>
               <Card className="mt-12">
@@ -283,15 +327,30 @@ export default function Contact() {
                   <CardTitle>Nuestra Ubicación</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-                    <div className="text-center text-gray-500">
-                      <MapPin className="h-12 w-12 mx-auto mb-2" />
-                      <p className="font-medium">{contactInfo.address}</p>
-                      <p className="text-sm mt-2">
-                        Mapa interactivo disponible próximamente
-                      </p>
+                  {contactInfo.mapsUrl ? (
+                    <div className="w-full h-64 rounded-lg overflow-hidden">
+                      <iframe
+                        src={contactInfo.mapsUrl}
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0 }}
+                        allowFullScreen
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        title="Nuestra ubicación en Google Maps"
+                      />
                     </div>
-                  </div>
+                  ) : (
+                    <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                      <div className="text-center text-gray-500">
+                        <MapPin className="h-12 w-12 mx-auto mb-2" />
+                        <p className="font-medium">{contactInfo.address}</p>
+                        <p className="text-sm mt-2">
+                          Mapa interactivo disponible próximamente
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </AnimatedSection>
