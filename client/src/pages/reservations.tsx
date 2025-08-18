@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { SiteConfig, InsertReservation, ReservationSettings } from "@shared/schema";
 import { Calendar, Clock, Users, Phone, Mail, AlertCircle, CheckCircle } from "lucide-react";
+import AnimatedSection from "@/components/AnimatedSection";
 
 export default function Reservations() {
   const { toast } = useToast();
@@ -148,7 +149,8 @@ export default function Reservations() {
       <Navbar />
       
       {/* Hero Section */}
-      <section className="bg-primary text-white py-16">
+      <AnimatedSection>
+        <section className="bg-primary text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Calendar className="w-16 h-16 mx-auto mb-4" />
           <h1 className="text-4xl md:text-5xl font-bold mb-4" style={{ fontFamily: appearance.fontFamily || 'inherit' }}>
@@ -158,10 +160,12 @@ export default function Reservations() {
             Reserve su cita de manera fácil y rápida con nuestro sistema automatizado
           </p>
         </div>
-      </section>
+        </section>
+      </AnimatedSection>
 
       {/* Reservation Form */}
-      <section className="py-16">
+      <AnimatedSection delay={0.2}>
+        <section className="py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Card>
             <CardHeader>
@@ -362,7 +366,8 @@ export default function Reservations() {
             </Card>
           )}
         </div>
-      </section>
+        </section>
+      </AnimatedSection>
 
       <Footer />
     </div>

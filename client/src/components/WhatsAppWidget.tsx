@@ -5,7 +5,7 @@ export default function WhatsAppWidget() {
   const [location] = useLocation();
   
   // ✅ Solo cambiar aquí el número y el mensaje
-  const WHATSAPP_NUMBER = "5215512345678"; // formato internacional sin "+"
+  const WHATSAPP_NUMBER = "5215525114175"; // formato internacional sin "+"
   const DEFAULT_MESSAGE = "Hola, quiero más información.";
 
   // No mostrar el widget en páginas de administración o auth

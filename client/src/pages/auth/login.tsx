@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { Home } from "lucide-react";
+import AnimatedSection from "@/components/AnimatedSection";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -51,8 +52,9 @@ export default function Login() {
       <SEOHead title="Iniciar Sesión - Sistema Modular" />
       <Navbar />
       
-      <div className="flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-4rem)]">
-        <div className="w-full max-w-md space-y-6">
+      <AnimatedSection>
+        <div className="flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 min-h-[calc(100vh-4rem)]">
+          <div className="w-full max-w-md space-y-6">
           {/* Back to Home Button */}
           <div className="text-center">
             <Link href="/">
@@ -129,8 +131,9 @@ export default function Login() {
           </div>
             </CardContent>
           </Card>
+          </div>
         </div>
-      </div>
+      </AnimatedSection>
       
       <Footer />
     </div>
