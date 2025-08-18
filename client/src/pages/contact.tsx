@@ -34,6 +34,13 @@ export default function Contact() {
 
   const { data: contactInfo, isLoading, error } = useQuery<ContactInfo>({
     queryKey: ["/api/contact/info"],
+    queryFn: async () => {
+      const res = await fetch("/api/contact/info");
+      if (!res.ok) {
+        throw new Error("Failed to fetch contact info");
+      }
+      return await res.json();
+    },
     retry: false,
   });
 

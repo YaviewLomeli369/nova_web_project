@@ -69,7 +69,7 @@ function AdminContact() {
     linkedin: "",
     youtube: "",
     tiktok: "",
-    mapsUrl: "",
+    mapsUrl: "https://www.google.com/maps/place/Marflo+Corporativo/@19.3714581,-99.1825507,17z/data=!3m1!4b1!4m6!3m5!1s0x85d1ff8fedfeed27:0x4a8953bea635b5c5!8m2!3d19.3714531!4d-99.1799758!16s%2Fg%2F1ygvstg35?entry=ttu&g_ep=EgoyMDI1MDgxMy4wIKXMDSoASAFQAw%3D%3D",
   });
   const queryClient = useQueryClient();
   const { toast } = useToast();

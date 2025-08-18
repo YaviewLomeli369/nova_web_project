@@ -597,19 +597,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/contact/info", requireAuth, requireRole(['admin', 'superuser']), async (req, res) => {
     try {
+      console.log("PUT /api/contact/info - Request body:", JSON.stringify(req.body, null, 2));
+      
+      // Validate request body first
+      const infoData = insertContactInfoSchema.parse(req.body);
+      console.log("PUT /api/contact/info - Validated data:", JSON.stringify(infoData, null, 2));
+      
       const info = await storage.getContactInfo();
       let updatedInfo;
       
       if (info) {
-        updatedInfo = await storage.updateContactInfo(info.id, req.body);
+        console.log("PUT /api/contact/info - Updating existing info with ID:", info.id);
+        updatedInfo = await storage.updateContactInfo(info.id, infoData);
       } else {
-        const infoData = insertContactInfoSchema.parse(req.body);
+        console.log("PUT /api/contact/info - Creating new info");
         updatedInfo = await storage.createContactInfo(infoData);
       }
       
+      console.log("PUT /api/contact/info - Result:", JSON.stringify(updatedInfo, null, 2));
       res.json(updatedInfo);
     } catch (error) {
-      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+      console.error("PUT /api/contact/info - Error:", error);
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
     }
   });
 
