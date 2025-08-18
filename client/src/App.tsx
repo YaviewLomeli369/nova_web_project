@@ -25,6 +25,7 @@ import Checkout from "@/pages/checkout";
 import CheckoutSuccess from "@/pages/checkout-success";
 import ShippingInfo from "@/pages/shipping-info";
 import OrderTracking from "@/pages/order-tracking";
+import AvisoPrivacidad from "@/pages/aviso-privacidad";
 
 // Admin pages
 import AdminDashboard from "@/pages/admin/dashboard";
@@ -72,6 +73,7 @@ function Router() {
       <Route path="/checkout" component={Checkout} />
       <Route path="/checkout/success" component={CheckoutSuccess} />
       <Route path="/track-order" component={OrderTracking} />
+      <Route path="/aviso-privacidad" component={AvisoPrivacidad} />
       
       {/* Admin routes */}
       <Route path="/admin" component={AdminDashboard} />

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import type { ContactInfo, SiteConfig } from "@shared/schema";
 
 export function Footer() {
@@ -70,7 +71,17 @@ export function Footer() {
         </div>
 
         <div className="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-300">
-          <p>&copy; 2024 {appearance.brandName || "Sistema Modular"}. Todos los derechos reservados.</p>
+          <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
+            <p>&copy; 2024 {appearance.brandName || "Sistema Modular"}. Todos los derechos reservados.</p>
+            <div className="flex gap-4">
+              <Link
+                href="/aviso-privacidad"
+                className="text-gray-300 hover:text-white transition-colors underline"
+              >
+                Aviso de Privacidad
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </footer>
