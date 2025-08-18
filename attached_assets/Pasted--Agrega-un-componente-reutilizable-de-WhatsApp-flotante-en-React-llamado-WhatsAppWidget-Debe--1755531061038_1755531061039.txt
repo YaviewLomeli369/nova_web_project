@@ -1,0 +1,87 @@
+> Agrega un componente reutilizable de WhatsApp flotante en React, llamado <WhatsAppWidget />.
+Debe estar visible en todas las secciones públicas del sitio (colócalo en el layout/base o en el componente principal App.jsx).
+El número de WhatsApp debe definirse en una constante dentro del componente para que se pueda modificar fácilmente cuando alguien reutilice la plantilla.
+El botón debe estar fijo en la esquina inferior derecha, con el ícono de WhatsApp, color verde (#25D366), redondeado, y abrir el chat con un mensaje inicial.
+
+
+
+
+---
+
+📌 Código React listo para usar
+
+import React from "react";
+
+export default function WhatsAppWidget() {
+  // ✅ Solo cambiar aquí el número y el mensaje
+  const WHATSAPP_NUMBER = "5215512345678"; // formato internacional sin "+"
+  const DEFAULT_MESSAGE = "Hola, quiero más información.";
+
+  const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    DEFAULT_MESSAGE
+  )}`;
+
+  return (
+    <a
+      href={waLink}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{
+        position: "fixed",
+        bottom: "20px",
+        right: "20px",
+        width: "60px",
+        height: "60px",
+        backgroundColor: "#25D366",
+        color: "white",
+        borderRadius: "50%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "30px",
+        boxShadow: "0 4px 6px rgba(0,0,0,0.2)",
+        zIndex: 9999,
+        textDecoration: "none",
+      }}
+    >
+      💬
+    </a>
+  );
+}
+
+
+---
+
+📌 Cómo usarlo
+
+1. Coloca el archivo WhatsAppWidget.jsx en src/components/.
+
+
+2. En el App.jsx o en el layout principal:
+
+
+
+import WhatsAppWidget from "./components/WhatsAppWidget";
+
+function App() {
+  return (
+    <>
+      {/* Otros componentes */}
+      <WhatsAppWidget />
+    </>
+  );
+}
+
+export default App;
+
+
+---
+
+✅ Con esto:
+
+El número se cambia en una sola línea (WHATSAPP_NUMBER).
+
+El widget aparece en todas las páginas públicas.
+
+Es fácil de reutilizar en cualquier proyecto React.
+

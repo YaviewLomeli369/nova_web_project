@@ -43,6 +43,7 @@ import AdminBlog from "@/pages/admin/blog";
 import AdminOrders from "@/pages/admin/orders";
 import AdminEmailConfig from "@/pages/admin/email-config";
 import AdminInventory from "@/pages/admin/inventory";
+import WhatsAppWidget from "@/components/WhatsAppWidget";
 
 import NotFound from "@/pages/not-found";
 
@@ -111,6 +112,7 @@ function App() {
           onCancel={() => {}}
           onSave={() => {}}
         />
+        <WhatsAppWidget />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
