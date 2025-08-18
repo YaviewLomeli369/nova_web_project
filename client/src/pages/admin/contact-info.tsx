@@ -79,7 +79,6 @@ export default function AdminContactInfo() {
 
   const updateContactInfo = useMutation({
     mutationFn: async (transformedData: any) => {
-      console.log("Admin - Sending data to API:", JSON.stringify(transformedData, null, 2));
       return apiRequest("/api/contact/info", {
         method: "PUT",
         body: JSON.stringify(transformedData),
@@ -93,7 +92,6 @@ export default function AdminContactInfo() {
       });
     },
     onError: (error: any) => {
-      console.error("Admin - API error:", error);
       toast({
         title: "Error",
         description: error.message || "Error al actualizar la información de contacto.",
@@ -102,7 +100,7 @@ export default function AdminContactInfo() {
     },
   });
 
-  const onSubmit = async (data: ContactInfoFormData) => {
+  const onSubmit = React.useCallback(async (data: ContactInfoFormData) => {
     setIsLoading(true);
     try {
       // Transform data to match API format
@@ -122,14 +120,11 @@ export default function AdminContactInfo() {
         }
       };
       
-      console.log("Admin - Form data:", JSON.stringify(data, null, 2));
-      console.log("Admin - Transformed data:", JSON.stringify(transformedData, null, 2));
-      
       await updateContactInfo.mutateAsync(transformedData);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [updateContactInfo]);
 
   return (
     <AdminLayout>

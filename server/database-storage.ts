@@ -298,7 +298,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTestimonial(id: string): Promise<boolean> {
     const result = await db.delete(schema.testimonials).where(eq(schema.testimonials.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // FAQ Categories
@@ -327,7 +327,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFaqCategory(id: string): Promise<boolean> {
     const result = await db.delete(schema.faqCategories).where(eq(schema.faqCategories.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // FAQs
@@ -362,7 +362,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFaq(id: string): Promise<boolean> {
     const result = await db.delete(schema.faqs).where(eq(schema.faqs.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Contact Messages
@@ -444,7 +444,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProductCategory(id: string): Promise<boolean> {
     const result = await db.delete(schema.productCategories).where(eq(schema.productCategories.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Products
@@ -502,7 +502,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProduct(id: string): Promise<boolean> {
     const result = await db.delete(schema.products).where(eq(schema.products.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async updateProductStock(productId: string, quantity: number): Promise<boolean> {
@@ -512,14 +512,14 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       })
       .where(eq(schema.products.id, productId));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getLowStockProducts(): Promise<Product[]> {
     return await db.select().from(schema.products)
       .where(and(
         eq(schema.products.isActive, true),
-        // stock <= lowStockThreshold
+        sql`${schema.products.stock} <= ${schema.products.lowStockThreshold}`
       ))
       .orderBy(asc(schema.products.stock));
   }
@@ -551,7 +551,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProductVariant(id: string): Promise<boolean> {
     const result = await db.delete(schema.productVariants).where(eq(schema.productVariants.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Inventory
@@ -572,17 +572,6 @@ export class DatabaseStorage implements IStorage {
       createdAt: new Date()
     }).returning();
     return newMovement;
-  }
-
-  async getLowStockProducts(): Promise<Product[]> {
-    return await db.select().from(schema.products)
-      .where(
-        and(
-          eq(schema.products.isActive, true),
-          sql`${schema.products.stock} <= ${schema.products.lowStockThreshold}`
-        )
-      )
-      .orderBy(asc(schema.products.stock));
   }
 
   // Cart
@@ -623,7 +612,7 @@ export class DatabaseStorage implements IStorage {
 
   async removeFromCart(id: string): Promise<boolean> {
     const result = await db.delete(schema.cartItems).where(eq(schema.cartItems.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async clearCart(userId?: string, sessionId?: string): Promise<boolean> {
@@ -634,7 +623,7 @@ export class DatabaseStorage implements IStorage {
     if (conditions.length === 0) return false;
     
     const result = await db.delete(schema.cartItems).where(or(...conditions));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Orders
@@ -687,7 +676,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteOrder(id: string): Promise<boolean> {
     const result = await db.delete(schema.orders).where(eq(schema.orders.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Order Items
@@ -759,7 +748,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCustomerAddress(id: string): Promise<boolean> {
     const result = await db.delete(schema.customerAddresses).where(eq(schema.customerAddresses.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Payments
@@ -878,7 +867,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteReservation(id: string): Promise<boolean> {
     const result = await db.delete(schema.reservations).where(eq(schema.reservations.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getReservationsForDate(date: string): Promise<Reservation[]> {
@@ -1068,7 +1057,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSection(id: string): Promise<boolean> {
     const result = await db.delete(schema.sections).where(eq(schema.sections.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Blog Posts implementation
@@ -1118,7 +1107,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBlogPost(id: string): Promise<boolean> {
     const result = await db.delete(schema.blogPosts).where(eq(schema.blogPosts.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async incrementBlogPostViews(id: string): Promise<boolean> {

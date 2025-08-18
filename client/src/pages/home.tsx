@@ -1,3 +1,4 @@
+import React, { useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -16,7 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Rocket, Users, Target, Star } from "lucide-react";
 
-export default function Home() {
+function Home() {
   const { data: config, isLoading: configLoading } = useQuery<SiteConfig>({
     queryKey: ["/api/config"],
   });
@@ -31,26 +32,36 @@ export default function Home() {
 
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isSuperuser = user?.role === 'superuser';
 
-  // Mutation for updating sections
+  // Memoized derived values to avoid recalculation
+  const isSuperuser = useMemo(() => user?.role === 'superuser', [user?.role]);
+  
   const updateSectionMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+    mutationFn: useCallback(async ({ id, data }: { id: string; data: any }) => {
       return apiRequest(`/api/sections/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       });
-    },
-    onSuccess: () => {
+    }, []),
+    onSuccess: useCallback(() => {
       queryClient.invalidateQueries({ queryKey: ["/api/sections"] });
-    },
+    }, [queryClient]),
   });
 
-  const featuredTestimonials = testimonials?.filter(t => t.isFeatured && t.isApproved).slice(0, 3) || [];
+  // Memoize expensive calculations
+  const featuredTestimonials = useMemo(() => 
+    testimonials?.filter(t => t.isFeatured && t.isApproved).slice(0, 3) || [], 
+    [testimonials]
+  );
   
-  const configData = config?.config as any;
-  const appearance = configData?.appearance || {};
-  const frontpage = configData?.frontpage || {};
+  const { configData, appearance, frontpage } = useMemo(() => {
+    const configData = config?.config as any;
+    return {
+      configData,
+      appearance: configData?.appearance || {},
+      frontpage: configData?.frontpage || {},
+    };
+  }, [config]);
 
   // Show loader while essential data is loading
   if (configLoading || sectionsLoading || testimonialsLoading) {
@@ -261,3 +272,6 @@ export default function Home() {
     </div>
   );
 }
+
+// Memoize the entire component to prevent unnecessary re-renders
+export default React.memo(Home);
