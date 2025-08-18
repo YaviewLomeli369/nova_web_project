@@ -348,30 +348,24 @@ export default function Contact() {
                   <CardTitle>Nuestra Ubicación</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {contactInfo.mapsUrl ? (
-                    <div className="w-full h-64 rounded-lg overflow-hidden">
+                  {/* <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden"> */}
+                    {contactInfo.mapsUrl ? (
                       <iframe
                         src={contactInfo.mapsUrl}
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0 }}
+                        title="Ubicación"
+                        className="w-full h-full border-0"
                         allowFullScreen
                         loading="lazy"
                         referrerPolicy="no-referrer-when-downgrade"
-                        title="Nuestra ubicación en Google Maps"
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                      ></iframe>
+                    ) : (
                       <div className="text-center text-gray-500">
                         <MapPin className="h-12 w-12 mx-auto mb-2" />
                         <p className="font-medium">{contactInfo.address}</p>
-                        <p className="text-sm mt-2">
-                          Mapa interactivo disponible próximamente
-                        </p>
+                        <p className="text-sm mt-2">Mapa interactivo disponible próximamente</p>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  {/* </div> */}
                 </CardContent>
               </Card>
             </AnimatedSection>

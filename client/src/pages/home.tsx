@@ -220,11 +220,11 @@ function Home() {
                 )}
               </>
             )}
-            {section.name && (
+            {/* {section.name && (
               <Button variant="outline">
                 Más sobre {section.name}
               </Button>
-            )}
+            )} */}
           </AlternatingSection>
         );
       })}
