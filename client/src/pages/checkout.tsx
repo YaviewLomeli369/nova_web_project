@@ -226,7 +226,7 @@ export default function Checkout() {
   const [, setLocation] = useLocation();
 
   // Load cart items and checkout info from localStorage
-  const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState<any[]>([]);
   const [customerInfo, setCustomerInfo] = useState<any>(null);
   const [shippingAddress, setShippingAddress] = useState<any>(null);
 
@@ -256,7 +256,7 @@ export default function Checkout() {
   }, [setLocation, toast]);
 
   // Get payment configuration
-  const { data: paymentConfig } = useQuery({
+  const { data: paymentConfig } = useQuery<{stripePublicKey: string}>({
     queryKey: ["/api/payment-config/public"],
   });
 
@@ -302,13 +302,13 @@ export default function Checkout() {
     queryFn: async () => {
       if (cartItems.length === 0) return null;
       
-      const total = cartItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+      const total = cartItems.reduce((sum: number, item: any) => sum + (item.product.price * item.quantity), 0);
       const currency = cartItems[0]?.product?.currency || 'MXN';
       
       return createPaymentIntent.mutateAsync({
-        amount: total / 100, // Convert from cents to currency units
+        amount: total,
         currency: currency.toLowerCase(),
-        cartItems: cartItems.map(item => ({
+        cartItems: cartItems.map((item: any) => ({
           productId: item.product.id,
           quantity: item.quantity
         }))
