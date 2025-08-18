@@ -43,6 +43,7 @@ import AdminBlog from "@/pages/admin/blog";
 import AdminOrders from "@/pages/admin/orders";
 import AdminEmailConfig from "@/pages/admin/email-config";
 import AdminInventory from "@/pages/admin/inventory";
+import AdminContactInfo from "@/pages/admin/contact-info";
 import WhatsAppWidget from "@/components/WhatsAppWidget";
 
 import NotFound from "@/pages/not-found";
@@ -89,6 +90,7 @@ function Router() {
       <Route path="/admin/blog" component={AdminBlog} />
       <Route path="/admin/orders" component={AdminOrders} />
       <Route path="/admin/email-config" component={AdminEmailConfig} />
+      <Route path="/admin/contact-info" component={AdminContactInfo} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

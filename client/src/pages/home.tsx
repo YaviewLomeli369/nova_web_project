@@ -111,7 +111,7 @@ export default function Home() {
       </AnimatedSection>
 
       {/* Demo AlternatingSection - Características clave */}
-      <AlternatingSection 
+      {/* <AlternatingSection 
         icon={<Rocket />} 
         background="#2563EB"
         delay={0.3}
@@ -134,7 +134,7 @@ export default function Home() {
           Profesionales dedicados que trabajan para ofrecer los mejores resultados.
         </p>
         <Button variant="outline">Contactar equipo</Button>
-      </AlternatingSection>
+      </AlternatingSection> */}
 
       {/* Dynamic Sections with AlternatingSection */}
       {sections?.filter(s => s.isActive).map((section, index) => {

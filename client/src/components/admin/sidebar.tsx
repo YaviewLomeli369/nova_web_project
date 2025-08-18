@@ -20,7 +20,8 @@ import {
   Package,
   LogOut,
   Home,
-  Warehouse
+  Warehouse,
+  MapPin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -51,6 +52,7 @@ const getAllSidebarItems = (): SidebarItem[] => [
   { href: "/admin/reservations", label: "Reservas", icon: Calendar, section: "Módulos de Negocio", moduleRequired: "reservas" },
   { href: "/admin/reservation-settings", label: "Config. Reservas", icon: Settings, section: "Módulos de Negocio", moduleRequired: "reservas" },
   { href: "/admin/contact", label: "Contacto", icon: MessageSquare, section: "Módulos de Negocio", moduleRequired: "contacto" },
+  { href: "/admin/contact-info", label: "Información de Contacto", icon: MapPin, section: "Módulos de Negocio" },
   { href: "/admin/email-config", label: "Config. Email", icon: Mail, section: "Módulos de Negocio" },
 ];
 
