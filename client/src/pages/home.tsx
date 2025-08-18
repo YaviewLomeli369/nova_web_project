@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageLoader } from "@/components/ui/loader";
 import { InlineEditor } from "@/components/inline-editor/InlineEditor";
 import { InlineTextarea } from "@/components/inline-editor/InlineTextarea";
+import AnimatedSection from "@/components/AnimatedSection";
 import type { SiteConfig, Section, Testimonial } from "@shared/schema";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -68,49 +69,51 @@ export default function Home() {
       <Navbar />
 
       {/* Hero Section */}
-      <section
-        className="py-20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
-        style={{
-          backgroundColor: appearance.primaryColor || '#1d4ed8',
-          color: 'white'
-        }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 
-            className="text-4xl md:text-6xl font-bold mb-6"
-            style={{ 
-              fontFamily: appearance.fontFamily || 'inherit' 
-            }}
-          >
-            {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema"}
-          </h1>
-          
-          <p 
-            className="text-xl mb-8 text-primary-foreground/80"
-            style={{ 
-              fontFamily: appearance.fontFamily || 'inherit' 
-            }}
-          >
-            {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
-          </p>
+      <AnimatedSection>
+        <section
+          className="py-20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
+          style={{
+            backgroundColor: appearance.primaryColor || '#1d4ed8',
+            color: 'white'
+          }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 
+              className="text-4xl md:text-6xl font-bold mb-6"
+              style={{ 
+                fontFamily: appearance.fontFamily || 'inherit' 
+              }}
+            >
+              {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema"}
+            </h1>
+            
+            <p 
+              className="text-xl mb-8 text-primary-foreground/80"
+              style={{ 
+                fontFamily: appearance.fontFamily || 'inherit' 
+              }}
+            >
+              {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
+            </p>
 
-          <div className="space-x-4">
-            <Button size="lg" variant="secondary" asChild>
-              <Link href="/contact">Contáctanos</Link>
-            </Button>
-            <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
-              <Link href="/store">Ver Tienda</Link>
-            </Button>
+            <div className="space-x-4">
+              <Button size="lg" variant="secondary" asChild>
+                <Link href="/contact">Contáctanos</Link>
+              </Button>
+              <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
+                <Link href="/store">Ver Tienda</Link>
+              </Button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </AnimatedSection>
 
       {/* Dynamic Sections with Inline Editing */}
       {sections?.filter(s => s.isActive).map((section, index) => (
-        <section 
-          key={section.id} 
-          className="py-16 border-b"
-        >
+        <AnimatedSection key={section.id} delay={index * 0.1}>
+          <section 
+            className="py-16 border-b"
+          >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-12">
               {isSuperuser ? (
@@ -156,48 +159,51 @@ export default function Home() {
               )}
             </div>
           </div>
-        </section>
+          </section>
+        </AnimatedSection>
       ))}
 
       {/* Featured Testimonials */}
       {featuredTestimonials.length > 0 && (
-        <section className="py-16 bg-muted/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
-                Lo que Dicen Nuestros Clientes
-              </h2>
-              <p className="text-lg text-gray-600">
-                Testimonios reales de clientes satisfechos
-              </p>
+        <AnimatedSection delay={0.2}>
+          <section className="py-16 bg-muted/50">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center mb-12">
+                <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                  Lo que Dicen Nuestros Clientes
+                </h2>
+                <p className="text-lg text-gray-600">
+                  Testimonios reales de clientes satisfechos
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {featuredTestimonials.map((testimonial) => (
+                  <Card key={testimonial.id} className="h-full">
+                    <CardContent className="p-6 flex flex-col h-full">
+                      <div className="flex items-center mb-4">
+                        {[...Array(testimonial.rating)].map((_, i) => (
+                          <span key={i} className="text-yellow-400">★</span>
+                        ))}
+                        {[...Array(5 - testimonial.rating)].map((_, i) => (
+                          <span key={i} className="text-gray-300">★</span>
+                        ))}
+                      </div>
+                      <blockquote className="text-gray-700 mb-4 flex-grow">
+                        "{testimonial.content}"
+                      </blockquote>
+                      <div className="text-sm">
+                        <div className="font-semibold text-gray-900">{testimonial.name}</div>
+                        {testimonial.company && (
+                          <div className="text-gray-600">{testimonial.company}</div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {featuredTestimonials.map((testimonial) => (
-                <Card key={testimonial.id} className="h-full">
-                  <CardContent className="p-6 flex flex-col h-full">
-                    <div className="flex items-center mb-4">
-                      {[...Array(testimonial.rating)].map((_, i) => (
-                        <span key={i} className="text-yellow-400">★</span>
-                      ))}
-                      {[...Array(5 - testimonial.rating)].map((_, i) => (
-                        <span key={i} className="text-gray-300">★</span>
-                      ))}
-                    </div>
-                    <blockquote className="text-gray-700 mb-4 flex-grow">
-                      "{testimonial.content}"
-                    </blockquote>
-                    <div className="text-sm">
-                      <div className="font-semibold text-gray-900">{testimonial.name}</div>
-                      {testimonial.company && (
-                        <div className="text-gray-600">{testimonial.company}</div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
+          </section>
+        </AnimatedSection>
       )}
 
       <Footer />

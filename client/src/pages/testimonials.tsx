@@ -22,6 +22,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { Testimonial } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import AnimatedSection from "@/components/AnimatedSection";
 
 export default function Testimonials() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -72,7 +73,8 @@ export default function Testimonials() {
     <div className="min-h-screen bg-background">
       <Navbar />
       
-      <div className="container mx-auto px-4 py-16">
+      <AnimatedSection>
+        <div className="container mx-auto px-4 py-16">
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
@@ -230,7 +232,8 @@ export default function Testimonials() {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+        </div>
+      </AnimatedSection>
 
       <Footer />
     </div>

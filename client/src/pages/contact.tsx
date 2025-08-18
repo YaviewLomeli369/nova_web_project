@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import AnimatedSection from "@/components/AnimatedSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,27 +73,29 @@ export default function Contact() {
     <div className="min-h-screen bg-background">
       <Navbar />
       
-      <div className="container mx-auto px-4 py-16">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Contáctanos
-          </h1>
-          <p className="text-xl text-gray-600 mb-8">
-            ¿Tienes alguna pregunta? Nos encantaría ayudarte
-          </p>
-        </div>
+      <AnimatedSection>
+        <div className="container mx-auto px-4 py-16">
+          {/* Header */}
+          <div className="text-center mb-12">
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Contáctanos
+            </h1>
+            <p className="text-xl text-gray-600 mb-8">
+              ¿Tienes alguna pregunta? Nos encantaría ayudarte
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Contact Form */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5" />
-                Envíanos un Mensaje
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            {/* Contact Form */}
+            <AnimatedSection delay={0.2}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageSquare className="h-5 w-5" />
+                    Envíanos un Mensaje
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -157,12 +160,14 @@ export default function Contact() {
                   )}
                 </Button>
               </form>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
+            </AnimatedSection>
 
-          {/* Contact Information */}
-          <div className="space-y-6">
-            <Card>
+            {/* Contact Information */}
+            <AnimatedSection delay={0.4}>
+              <div className="space-y-6">
+                <Card>
               <CardHeader>
                 <CardTitle>Información de Contacto</CardTitle>
               </CardHeader>
@@ -265,30 +270,34 @@ export default function Contact() {
                   puedes contactarnos directamente por teléfono.
                 </p>
               </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Map Placeholder */}
-        {contactInfo?.address && (
-          <Card className="mt-12">
-            <CardHeader>
-              <CardTitle>Nuestra Ubicación</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
-                <div className="text-center text-gray-500">
-                  <MapPin className="h-12 w-12 mx-auto mb-2" />
-                  <p className="font-medium">{contactInfo.address}</p>
-                  <p className="text-sm mt-2">
-                    Mapa interactivo disponible próximamente
-                  </p>
-                </div>
+              </Card>
               </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+            </AnimatedSection>
+          </div>
+
+          {/* Map Placeholder */}
+          {contactInfo?.address && (
+            <AnimatedSection delay={0.6}>
+              <Card className="mt-12">
+                <CardHeader>
+                  <CardTitle>Nuestra Ubicación</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                    <div className="text-center text-gray-500">
+                      <MapPin className="h-12 w-12 mx-auto mb-2" />
+                      <p className="font-medium">{contactInfo.address}</p>
+                      <p className="text-sm mt-2">
+                        Mapa interactivo disponible próximamente
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </AnimatedSection>
+          )}
+        </div>
+      </AnimatedSection>
 
       <Footer />
     </div>
