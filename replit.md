@@ -3,6 +3,12 @@
 This is a modular web application system built with React and Express.js that provides a configurable platform for creating complete websites. The system features a modern tech stack with TypeScript, Tailwind CSS, and shadcn/ui components on the frontend, paired with an Express.js backend using in-memory storage for development. The application supports multiple user roles (superuser, admin, staff, cliente) and includes modules for testimonials, FAQs, contact management, blog, e-commerce store functionality, and reservations. The system is designed to be highly configurable through JSON-based site configuration, allowing administrators to enable/disable modules and customize content dynamically.
 
 ## Recent Changes (August 18, 2025)
+- **DATABASE COMPLETELY RESET AND PRICE SYSTEM CORRECTED**: Fresh start with realistic pricing structure
+  - All database tables dropped and recreated with proper schema
+  - Price conversion issue resolved: all prices now correctly display in pesos (divided by 100 from stored centavos)
+  - Stripe minimum payment requirements properly handled with automatic adjustment
+  - New sample products with realistic pricing: iPhones ($999), Jeans ($69.99), etc.
+  - Complete e-commerce flow now functioning correctly from store to checkout
 - **ALTERNATING SECTION COMPONENT FULLY INTEGRATED**: Complete dynamic content system implementation
   - AlternatingSection component connected with database sections configuration
   - Dynamic color and icon mapping based on section index with intelligent fallbacks
