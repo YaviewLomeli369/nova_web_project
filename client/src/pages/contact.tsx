@@ -1,4 +1,5 @@
 import { useState } from "react";
+import React from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -31,9 +32,20 @@ export default function Contact() {
   });
   const { toast } = useToast();
 
-  const { data: contactInfo, isLoading } = useQuery<ContactInfo>({
+  const { data: contactInfo, isLoading, error } = useQuery<ContactInfo>({
     queryKey: ["/api/contact/info"],
+    retry: false,
   });
+
+  // Debug logging
+  React.useEffect(() => {
+    if (error) {
+      console.error("Contact Info Query Error:", error);
+    }
+    if (contactInfo) {
+      console.log("Contact Info Data:", contactInfo);
+    }
+  }, [error, contactInfo]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
