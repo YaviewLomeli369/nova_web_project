@@ -69,12 +69,12 @@ export default function Store() {
   const configData = config?.config as any;
   const modules = configData?.frontpage?.modulos || {};
   const isStoreEnabled = modules.tienda?.activo;
-  const categories = ["all", ...new Set(products?.map(p => p.category).filter(Boolean) || [])];
+  const categories = ["all", ...(products?.map(p => p.categoryId).filter(Boolean) || [])];
   
   const filteredProducts = products?.filter(p => {
     if (!p.isActive) return false;
     
-    const matchesCategory = selectedCategory === "all" || p.category === selectedCategory;
+    const matchesCategory = selectedCategory === "all" || p.categoryId === selectedCategory;
     const matchesSearch = searchTerm === "" || 
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (p.description && p.description.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -233,14 +233,14 @@ export default function Store() {
                 <AnimatedSection key={product.id} delay={0.1 * (index % 8)}>
                   <Card className="h-full overflow-hidden group hover:shadow-lg transition-all duration-300">
                     <div className="relative">
-                      {product.imageUrl && (
+                      {product.images && Array.isArray(product.images) && product.images.length > 0 && (
                         <img
-                          src={product.imageUrl}
+                          src={product.images[0]}
                           alt={product.name}
                           className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       )}
-                      {product.stock && product.stock <= 5 && product.stock > 0 && (
+                      {product.stock !== null && product.stock <= 5 && product.stock > 0 && (
                         <Badge variant="destructive" className="absolute top-2 right-2">
                           ¡Pocas unidades!
                         </Badge>
@@ -259,9 +259,9 @@ export default function Store() {
                           <Heart className="h-4 w-4" />
                         </Button>
                       </div>
-                      {product.category && (
+                      {product.categoryId && (
                         <Badge variant="outline" className="w-fit">
-                          {product.category}
+                          {product.categoryId}
                         </Badge>
                       )}
                     </CardHeader>
@@ -278,7 +278,7 @@ export default function Store() {
                           <span className="text-2xl font-bold text-primary">
                             ${product.price.toFixed(2)}
                           </span>
-                          {product.stock !== undefined && product.stock > 0 && (
+                          {product.stock !== null && product.stock !== undefined && product.stock > 0 && (
                             <span className="text-sm text-muted-foreground">
                               {product.stock} disponibles
                             </span>
@@ -287,7 +287,7 @@ export default function Store() {
 
                         <Button
                           onClick={() => addToCartMutation.mutate(product.id)}
-                          disabled={product.stock === 0 || addToCartMutation.isPending}
+                          disabled={(product.stock !== null && product.stock === 0) || addToCartMutation.isPending}
                           className="gap-2"
                         >
                           <ShoppingCart className="h-4 w-4" />
