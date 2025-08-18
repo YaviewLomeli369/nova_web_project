@@ -136,60 +136,83 @@ export default function Home() {
         <Button variant="outline">Contactar equipo</Button>
       </AlternatingSection>
 
-      {/* Dynamic Sections with Inline Editing */}
-      {sections?.filter(s => s.isActive).map((section, index) => (
-        <AnimatedSection key={section.id} delay={index * 0.1}>
-          <section 
-            className="py-16 border-b"
+      {/* Dynamic Sections with AlternatingSection */}
+      {sections?.filter(s => s.isActive).map((section, index) => {
+        // Función para seleccionar ícono según configuración
+        const getIconComponent = (iconType: string = 'rocket') => {
+          const iconMap: { [key: string]: JSX.Element } = {
+            rocket: <Rocket />,
+            users: <Users />,
+            target: <Target />,
+            star: <Star />,
+          };
+          return iconMap[iconType] || <Rocket />;
+        };
+
+        // Usar configuración desde el campo config o valores por defecto
+        const fallbackColors = ["#2563EB", "#25D366", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"];
+        const sectionConfig = (section as any).config || {};
+        const alternatingConfig = sectionConfig.alternating || {};
+        
+        return (
+          <AlternatingSection 
+            key={section.id}
+            reverse={alternatingConfig.forceReverse !== undefined ? alternatingConfig.forceReverse : (index % 2 === 1)}
+            icon={alternatingConfig.showDecorative !== false ? getIconComponent(alternatingConfig.iconType) : undefined}
+            background={alternatingConfig.backgroundColor || fallbackColors[index % fallbackColors.length]}
+            image={alternatingConfig.backgroundImage}
+            hideOnMobile={alternatingConfig.hideOnMobile || false}
+            delay={0.8 + (index * 0.2)}
           >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              {isSuperuser ? (
-                <>
-                  <InlineEditor
-                    value={section.name || ""}
-                    onSave={async (newValue) => {
-                      await updateSectionMutation.mutateAsync({
-                        id: section.id,
-                        data: { name: newValue }
-                      });
-                    }}
-                    placeholder="Nombre de la sección..."
-                    className="text-3xl font-bold text-gray-900 mb-4 block"
-                    tag="h2"
-                  />
-                  <InlineTextarea
-                    value={section.content || ""}
-                    onSave={async (newValue) => {
-                      await updateSectionMutation.mutateAsync({
-                        id: section.id,
-                        data: { content: newValue }
-                      });
-                    }}
-                    placeholder="Contenido de la sección..."
-                    className="text-lg text-gray-600 max-w-3xl mx-auto"
-                    rows={4}
-                  />
-                </>
-              ) : (
-                <>
-                  {section.name && (
-                    <h2 className="text-3xl font-bold text-gray-900 mb-4">
-                      {section.name}
-                    </h2>
-                  )}
-                  {section.content && (
-                    <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-                      {section.content}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-          </section>
-        </AnimatedSection>
-      ))}
+            {isSuperuser ? (
+              <>
+                <InlineEditor
+                  value={section.name || ""}
+                  onSave={async (newValue) => {
+                    await updateSectionMutation.mutateAsync({
+                      id: section.id,
+                      data: { name: newValue }
+                    });
+                  }}
+                  placeholder="Nombre de la sección..."
+                  className="text-3xl font-bold text-gray-900 mb-4 block"
+                  tag="h2"
+                />
+                <InlineTextarea
+                  value={section.content || ""}
+                  onSave={async (newValue) => {
+                    await updateSectionMutation.mutateAsync({
+                      id: section.id,
+                      data: { content: newValue }
+                    });
+                  }}
+                  placeholder="Contenido de la sección..."
+                  className="text-lg text-gray-600 mb-6"
+                  rows={4}
+                />
+              </>
+            ) : (
+              <>
+                {section.name && (
+                  <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                    {section.name}
+                  </h2>
+                )}
+                {section.content && (
+                  <p className="text-lg text-gray-600 mb-6">
+                    {section.content}
+                  </p>
+                )}
+              </>
+            )}
+            {section.name && (
+              <Button variant="outline">
+                Más sobre {section.name}
+              </Button>
+            )}
+          </AlternatingSection>
+        );
+      })}
 
       {/* Featured Testimonials */}
       {featuredTestimonials.length > 0 && (
