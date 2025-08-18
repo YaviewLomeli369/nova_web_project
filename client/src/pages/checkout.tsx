@@ -302,7 +302,7 @@ export default function Checkout() {
     queryFn: async () => {
       if (cartItems.length === 0) return null;
       
-      const total = cartItems.reduce((sum: number, item: any) => sum + (item.product.price * item.quantity), 0);
+      const total = cartItems.reduce((sum: number, item: any) => sum + ((item.product.price / 100) * item.quantity), 0);
       const currency = cartItems[0]?.product?.currency || 'MXN';
       
       return createPaymentIntent.mutateAsync({

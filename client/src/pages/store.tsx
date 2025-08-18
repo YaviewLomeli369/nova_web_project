@@ -133,7 +133,7 @@ export default function Store() {
     return matchesCategory && matchesSearch;
   }) || [];
 
-  const cartTotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+  const cartTotal = cart.reduce((sum, item) => sum + ((item.product.price / 100) * item.quantity), 0);
 
   const handleCheckout = () => {
     if (cart.length === 0) return;
@@ -235,7 +235,7 @@ export default function Store() {
                           <div className="flex-1">
                             <h4 className="font-medium line-clamp-1">{item.product.name}</h4>
                             <p className="text-sm text-muted-foreground">
-                              ${item.product.price.toFixed(2)} x {item.quantity}
+                              ${(item.product.price / 100).toFixed(2)} x {item.quantity}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -263,7 +263,7 @@ export default function Store() {
                             </Button>
                           </div>
                           <p className="font-semibold">
-                            ${(item.product.price * item.quantity).toFixed(2)}
+                            ${((item.product.price / 100) * item.quantity).toFixed(2)}
                           </p>
                         </div>
                       ))}
@@ -396,7 +396,7 @@ export default function Store() {
                     <div className="flex items-center justify-between mt-auto">
                       <div className="flex flex-col">
                         <span className="text-2xl font-bold text-primary">
-                          ${product.price.toFixed(2)}
+                          ${(product.price / 100).toFixed(2)}
                         </span>
                         {product.stock !== null && product.stock !== undefined && product.stock > 0 && (
                           <span className="text-sm text-muted-foreground">
@@ -445,11 +445,11 @@ export default function Store() {
                   <div className="space-y-4">
                     <div>
                       <p className="text-3xl font-bold text-primary">
-                        ${selectedProduct.price.toFixed(2)}
+                        ${(selectedProduct.price / 100).toFixed(2)}
                       </p>
                       {selectedProduct.comparePrice && selectedProduct.comparePrice > selectedProduct.price && (
                         <p className="text-lg text-muted-foreground line-through">
-                          ${selectedProduct.comparePrice.toFixed(2)}
+                          ${(selectedProduct.comparePrice / 100).toFixed(2)}
                         </p>
                       )}
                     </div>
