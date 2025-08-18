@@ -78,8 +78,12 @@ export default function AdminContactInfo() {
   }, [contactInfo, form]);
 
   const updateContactInfo = useMutation({
-    mutationFn: async (data: ContactInfoFormData) => {
-      return apiRequest("PUT", "/api/contact/info", data);
+    mutationFn: async (transformedData: any) => {
+      console.log("Admin - Sending data to API:", JSON.stringify(transformedData, null, 2));
+      return apiRequest("/api/contact/info", {
+        method: "PUT",
+        body: JSON.stringify(transformedData),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/contact/info"] });
@@ -89,6 +93,7 @@ export default function AdminContactInfo() {
       });
     },
     onError: (error: any) => {
+      console.error("Admin - API error:", error);
       toast({
         title: "Error",
         description: error.message || "Error al actualizar la información de contacto.",
@@ -116,6 +121,9 @@ export default function AdminContactInfo() {
           tiktok: data.tiktok,
         }
       };
+      
+      console.log("Admin - Form data:", JSON.stringify(data, null, 2));
+      console.log("Admin - Transformed data:", JSON.stringify(transformedData, null, 2));
       
       await updateContactInfo.mutateAsync(transformedData);
     } finally {

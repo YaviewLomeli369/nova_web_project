@@ -1,0 +1,79 @@
+Hola, el error "Unexpected token '<', '<!DOCTYPE... is not valid JSON" sigue exactamente igual y ya se han reportado múltiples veces como "resuelto" sin que realmente lo esté.
+
+Este error ocurre cuando el frontend espera un application/json, pero el servidor devuelve HTML (probablemente una página de error 404 o 500 renderizada). Esto no es un problema del frontend. Es un fallo en la API o la configuración del servidor.
+
+Por favor, revisa y confirma cada uno de estos puntos antes de marcarlo como resuelto nuevamente:
+
+✅ 1. Ruta PUT /api/contact/info
+
+ ¿Está registrada correctamente en el backend?
+
+ ¿Responde exclusivamente con res.json(...) y nunca con HTML?
+
+ ¿Valida el req.body usando insertContactInfoSchema.parse(req.body)?
+
+ ¿Retorna 400 en caso de error de validación con JSON, no HTML?
+
+ ¿Captura todos los errores y los responde como JSON (res.status(500).json(...))?
+
+✅ 2. Middleware del servidor
+
+ ¿Está aplicado express.json() correctamente antes de registrar las rutas?
+
+ ¿Hay algún middleware o fallback (como app.use("*", ...)) que pueda devolver HTML para rutas que fallen?
+
+ ¿Tienes un handler para rutas no encontradas (404) y errores globales que retornen JSON, no HTML?
+
+✅ 3. Cliente (Frontend público que llama a /api/contact/info)
+
+ ¿La URL que llama es exactamente /api/contact/info, sin errores o rutas mal configuradas?
+
+ ¿Está haciendo un fetch con headers: { 'Content-Type': 'application/json' }?
+
+ ¿El método es GET o PUT según corresponda?
+
+ ¿Está llamando a la API desde el mismo dominio o hay problemas de CORS?
+
+✅ 4. Respuesta esperada (estructura de datos)
+
+ ¿La estructura que se espera desde el frontend coincide exactamente con lo que devuelve la API?
+
+Por ejemplo:
+
+{
+  phone: string;
+  email: string;
+  address: string;
+  hours: string;
+  mapUrl: string;
+  socialLinks: {
+    facebook?: string;
+    instagram?: string;
+    twitter?: string;
+    linkedin?: string;
+    youtube?: string;
+    tiktok?: string;
+  };
+}
+
+
+ ¿Estás usando businessHours cuando el frontend espera hours? (Verifica si eso sigue causando conflictos.)
+
+✅ 5. Logs y diagnóstico
+
+ Verifica los logs del servidor cuando se hace la solicitud desde el frontend público. ¿Qué responde realmente la API?
+
+ Usa console.log(req.body) para confirmar que está llegando correctamente el JSON.
+
+ Usa herramientas como Postman o curl para probar directamente PUT /api/contact/info y ver la respuesta real.
+
+✅ 6. Último punto importante
+
+Si el servidor devuelve una página HTML (como un error Express, Next.js, Vite o Vercel por defecto), eso provoca exactamente este error:
+"Unexpected token '<', '<!DOCTYPE html>' is not valid JSON"
+
+Así que toda la cadena debe garantizar respuesta en JSON sin HTML en ningún caso.
+
+Por favor, revisa todo lo anterior y confirma con evidencia concreta (logs, screenshots o console outputs) que el error ha sido resuelto. No basta con decir que está corregido si en producción sigue fallando.
+
+Gracias.
