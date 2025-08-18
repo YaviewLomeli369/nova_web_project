@@ -2,7 +2,24 @@
 
 This is a modular web application system built with React and Express.js that provides a configurable platform for creating complete websites. The system features a modern tech stack with TypeScript, Tailwind CSS, and shadcn/ui components on the frontend, paired with an Express.js backend using in-memory storage for development. The application supports multiple user roles (superuser, admin, staff, cliente) and includes modules for testimonials, FAQs, contact management, blog, e-commerce store functionality, and reservations. The system is designed to be highly configurable through JSON-based site configuration, allowing administrators to enable/disable modules and customize content dynamically.
 
-## Recent Changes (August 17, 2025)
+## Recent Changes (August 18, 2025)
+- **COMPLETE ANIMATION SYSTEM IMPLEMENTATION**: Modern scroll-reveal animations across entire site
+  - AnimatedSection component implemented on ALL pages (home, testimonials, store, FAQs, contact, blog, reservations, login)
+  - Smooth Framer Motion animations with staggered delays for enhanced user experience
+  - Professional scroll-reveal effects that activate when sections come into view
+  - Consistent animation timing and easing across all components
+  - Performance optimized with viewport detection and once-only animations
+- **WHATSAPP WIDGET ENHANCEMENT**: Updated from emoji to professional SVG icon
+  - Replaced emoji with proper WhatsApp SVG logo for professional appearance
+  - Maintained configurable WHATSAPP_NUMBER and WHATSAPP_MESSAGE constants
+  - Fixed z-index positioning and hover effects for better user interaction
+- **ALTERNATING SECTION COMPONENT CREATED**: New flexible layout component for dynamic content presentation
+  - AlternatingSection component with configurable decorative boxes (color, icon, or background image)
+  - Automatic left/right alternation with reverse prop for layout variety
+  - Responsive design with mobile-friendly behavior and hideOnMobile option
+  - Built on proven AnimatedSection foundation with additional layout capabilities
+
+## Previous Changes (August 17, 2025)
 - **ADVANCED INVENTORY MANAGEMENT SYSTEM COMPLETED**: Comprehensive stock control and tracking
   - Complete inventory movements module with full CRUD operations
   - Automatic stock validation during checkout to prevent overselling

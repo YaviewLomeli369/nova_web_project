@@ -8,11 +8,13 @@ import { PageLoader } from "@/components/ui/loader";
 import { InlineEditor } from "@/components/inline-editor/InlineEditor";
 import { InlineTextarea } from "@/components/inline-editor/InlineTextarea";
 import AnimatedSection from "@/components/AnimatedSection";
+import AlternatingSection from "@/components/AlternatingSection";
 import type { SiteConfig, Section, Testimonial } from "@shared/schema";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { Rocket, Users, Target, Star } from "lucide-react";
 
 export default function Home() {
   const { data: config, isLoading: configLoading } = useQuery<SiteConfig>({
@@ -107,6 +109,32 @@ export default function Home() {
           </div>
         </section>
       </AnimatedSection>
+
+      {/* Demo AlternatingSection - Características clave */}
+      <AlternatingSection 
+        icon={<Rocket />} 
+        background="#2563EB"
+        delay={0.3}
+      >
+        <h2 className="text-3xl font-bold text-gray-800 mb-4">Impulsa tu negocio</h2>
+        <p className="text-lg text-gray-600 mb-6">
+          Soluciones modernas y eficientes para hacer crecer tu empresa con tecnología de vanguardia.
+        </p>
+        <Button className="bg-blue-600 hover:bg-blue-700">Conocer más</Button>
+      </AlternatingSection>
+
+      <AlternatingSection 
+        reverse={true}
+        icon={<Users />}
+        background="#25D366"
+        delay={0.5}
+      >
+        <h2 className="text-3xl font-bold text-gray-800 mb-4">Equipo especializado</h2>
+        <p className="text-lg text-gray-600 mb-6">
+          Profesionales dedicados que trabajan para ofrecer los mejores resultados.
+        </p>
+        <Button variant="outline">Contactar equipo</Button>
+      </AlternatingSection>
 
       {/* Dynamic Sections with Inline Editing */}
       {sections?.filter(s => s.isActive).map((section, index) => (
