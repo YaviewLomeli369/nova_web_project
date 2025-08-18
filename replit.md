@@ -3,6 +3,13 @@
 This is a modular web application system built with React and Express.js that provides a configurable platform for creating complete websites. The system features a modern tech stack with TypeScript, Tailwind CSS, and shadcn/ui components on the frontend, paired with an Express.js backend using in-memory storage for development. The application supports multiple user roles (superuser, admin, staff, cliente) and includes modules for testimonials, FAQs, contact management, blog, e-commerce store functionality, and reservations. The system is designed to be highly configurable through JSON-based site configuration, allowing administrators to enable/disable modules and customize content dynamically.
 
 ## Recent Changes (August 18, 2025)
+- **AUTHENTICATION SECURITY ENHANCEMENTS**: Comprehensive password validation and flexible login system
+  - Password security validation: minimum 8 characters, uppercase, lowercase, number, and special symbols (@$!%*?&)
+  - Real-time password strength indicator in registration forms with visual feedback
+  - Backend validation using Zod schemas preventing weak passwords from being stored
+  - Login system enhanced to accept both username and email authentication
+  - Privacy policy email configuration fixed to display contact email from database
+  - Improved loading states for public pages to prevent 404 flashes during configuration load
 - **DATABASE COMPLETELY RESET AND PRICE SYSTEM CORRECTED**: Fresh start with realistic pricing structure
   - All database tables dropped and recreated with proper schema
   - Price conversion issue resolved: all prices now correctly display in pesos (divided by 100 from stored centavos)
