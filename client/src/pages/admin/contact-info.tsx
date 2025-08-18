@@ -1,4 +1,5 @@
 import { useState } from "react";
+import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -41,36 +42,38 @@ export default function AdminContactInfo() {
   const form = useForm<ContactInfoFormData>({
     resolver: zodResolver(contactInfoSchema),
     defaultValues: {
-      phone: contactInfo?.phone || "",
-      email: contactInfo?.email || "",
-      address: contactInfo?.address || "",
-      businessHours: contactInfo?.businessHours || "",
-      mapsUrl: contactInfo?.mapsUrl || "",
-      facebook: contactInfo?.facebook || "",
-      instagram: contactInfo?.instagram || "",
-      twitter: contactInfo?.twitter || "",
-      linkedin: contactInfo?.linkedin || "",
-      youtube: contactInfo?.youtube || "",
-      tiktok: contactInfo?.tiktok || "",
+      phone: "",
+      email: "",
+      address: "",
+      businessHours: "",
+      mapsUrl: "",
+      facebook: "",
+      instagram: "",
+      twitter: "",
+      linkedin: "",
+      youtube: "",
+      tiktok: "",
     },
   });
 
-  // Actualizar formulario cuando cambian los datos
-  if (contactInfo && !form.formState.isDirty) {
-    form.reset({
-      phone: contactInfo.phone || "",
-      email: contactInfo.email || "",
-      address: contactInfo.address || "",
-      businessHours: contactInfo.businessHours || "",
-      mapsUrl: contactInfo.mapsUrl || "",
-      facebook: contactInfo.facebook || "",
-      instagram: contactInfo.instagram || "",
-      twitter: contactInfo.twitter || "",
-      linkedin: contactInfo.linkedin || "",
-      youtube: contactInfo.youtube || "",
-      tiktok: contactInfo.tiktok || "",
-    });
-  }
+  // Actualizar formulario cuando cambian los datos - usando useEffect para evitar bucle infinito
+  React.useEffect(() => {
+    if (contactInfo && !form.formState.isDirty) {
+      form.reset({
+        phone: (contactInfo as any)?.phone || "",
+        email: (contactInfo as any)?.email || "",
+        address: (contactInfo as any)?.address || "",
+        businessHours: (contactInfo as any)?.businessHours || "",
+        mapsUrl: (contactInfo as any)?.mapsUrl || "",
+        facebook: (contactInfo as any)?.facebook || "",
+        instagram: (contactInfo as any)?.instagram || "",
+        twitter: (contactInfo as any)?.twitter || "",
+        linkedin: (contactInfo as any)?.linkedin || "",
+        youtube: (contactInfo as any)?.youtube || "",
+        tiktok: (contactInfo as any)?.tiktok || "",
+      });
+    }
+  }, [contactInfo, form]);
 
   const updateContactInfo = useMutation({
     mutationFn: async (data: ContactInfoFormData) => {
