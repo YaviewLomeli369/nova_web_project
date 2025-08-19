@@ -84,14 +84,14 @@ function Home() {
 
       {/* Hero Section */}
       <AnimatedSection>
-        {/* <section
-          className="py-20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground section-personalizable"
+        <section
+          className="py-20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
           style={{
             backgroundColor: appearance.primaryColor || '#1d4ed8',
             color: 'white'
           }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center ">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h1 
               className="text-4xl md:text-6xl font-bold mb-6"
               style={{ 
@@ -114,44 +114,9 @@ function Home() {
               <Button size="lg" variant="secondary" asChild>
                 <Link href="/contact">Contáctanos</Link>
               </Button>
-              
+              {/* Only show store button if store module is active */}
               {modules.tienda?.activo && (
                 <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
-                  <Link href="/store">Ver Tienda</Link>
-                </Button>
-              )}
-            </div>
-          </div>
-        </section> */}
-
-        <section
-          className="relative py-20 bg-cover bg-center text-primary-foreground section-personalizable bg-gradient-to-br from-primary to-primary/8">
-          {/* Capa semitransparente */}
-          <div
-            className="absolute inset-0 capa" ></div>
-
-          {/* Contenido */}
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
-            <h1 className="text-4xl md:text-6xl font-bold mb-6">
-              {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema"}
-            </h1>
-
-            <p className="text-xl mb-8 text-primary-foreground/80">
-              {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
-            </p>
-
-            <div className="space-x-4">
-              <Button size="lg" variant="secondary" asChild>
-                <Link href="/contact">Contáctanos</Link>
-              </Button>
-
-              {modules.tienda?.activo && (
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="text-white border-white hover:bg-white hover:text-primary"
-                  asChild
-                >
                   <Link href="/store">Ver Tienda</Link>
                 </Button>
               )}
