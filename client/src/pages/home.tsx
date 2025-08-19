@@ -61,12 +61,15 @@ const plans = [
 const WHATSAPP_NUMBER = "525525114175"; // tu número con lada internacional, sin + ni espacios
 
 const PlanCard = ({ plan }: { plan: typeof plans[0] }) => {
-  // Genera un mensaje profesional para WhatsApp
+  const WHATSAPP_NUMBER = "5211234567890"; // tu número
   const message = encodeURIComponent(
     `Hola, estoy interesado en el plan "${plan.name}" (${plan.price}). Me gustaría recibir más información y detalles para poder tomar una decisión. ¡Gracias!`
   );
-
   const whatsappLink = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${message}&app_absent=0`;
+
+  // Precio anterior (10-15% más alto) tachado para efecto de marketing
+  const priceValue = parseInt(plan.price.replace(/\D/g, "")); // elimina letras y símbolos
+  const oldPrice = priceValue ? `${(priceValue * 1.15).toLocaleString()} MXN` : null;
 
   return (
     <div
@@ -86,7 +89,13 @@ const PlanCard = ({ plan }: { plan: typeof plans[0] }) => {
 
       <h3 className="text-2xl font-bold mb-2 text-gray-800 text-center">{plan.name}</h3>
       <p className="text-gray-500 mb-4 text-center">{plan.description}</p>
-      <p className="text-4xl font-extrabold text-blue-600 mb-6 text-center">{plan.price}</p>
+
+      <div className="text-center mb-6">
+        {oldPrice && (
+          <span className="text-gray-400 line-through mr-2 text-lg">{oldPrice}</span>
+        )}
+        <span className="text-4xl font-extrabold text-blue-600">{plan.price}</span>
+      </div>
 
       <ul className="space-y-3 flex-1">
         {plan.features.map((feature, i) => (
@@ -97,11 +106,16 @@ const PlanCard = ({ plan }: { plan: typeof plans[0] }) => {
         ))}
       </ul>
 
+      {/* Mensaje de marketing profesional opcional */}
+      <p className="mt-4 text-sm text-gray-500 text-center">
+        Todos nuestros planes incluyen soporte prioritario y actualizaciones continuas.
+      </p>
+
       <a
         href={whatsappLink}
         target="_blank"
         rel="noopener noreferrer"
-        className={`mt-8 w-full py-3 px-4 rounded-xl font-semibold text-center transition duration-300 ${
+        className={`mt-6 w-full py-3 px-4 rounded-xl font-semibold text-center transition duration-300 ${
           plan.highlight
             ? "bg-green-600 text-white hover:bg-green-700 shadow-md"
             : "bg-green-100 text-green-700 hover:bg-green-200"
@@ -193,11 +207,7 @@ function Home() {
     };
   }, [config]);
 
-  if (configLoading || sectionsLoading || testimonialsLoading) {
-    return <PageLoader message="Cargando contenido del sitio..." />;
-  }
-
-  const getIconComponent = (iconType: string = "rocket") => {
+  const getIconComponent = useCallback((iconType: string = "rocket") => {
     const iconMap: { [key: string]: JSX.Element } = {
       rocket: <Rocket />,
       users: <Users />,
@@ -205,9 +215,15 @@ function Home() {
       star: <Star />,
     };
     return iconMap[iconType] || <Rocket />;
-  };
+  }, []);
 
-  const fallbackColors = ["#2563EB", "#25D366", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"];
+  const fallbackColors = useMemo(() => ["#2563EB", "#25D366", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"], []);
+
+  if (configLoading || sectionsLoading || testimonialsLoading) {
+    return <PageLoader message="Cargando contenido del sitio..." />;
+  }
+
+
 
   return (
     <div
