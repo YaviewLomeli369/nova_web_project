@@ -34,6 +34,7 @@ export default function WhatsAppWidget() {
         width: "60px",
         height: "60px",
         boxShadow: "0 4px 6px rgba(0,0,0,0.2)",
+        zIndex: 9999
       }}
       aria-label="Contactar por WhatsApp"
     >
