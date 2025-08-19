@@ -50,9 +50,18 @@ export function Navbar() {
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center space-x-8">
             <Link href="/" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              {/* <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 {appearance.logoUrl ? (
                   <img src={appearance.logoUrl} alt="Logo" className="w-6 h-6 object-contain" />
+                ) : (
+                  <span className="text-white font-bold text-sm">
+                    {appearance.brandName?.charAt(0) || "S"}
+                  </span>
+                )}
+              </div> */}
+              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                {appearance.logoUrl ? (
+                  <img src="../../../../public/imgs/nova_logos_v_1.svg" alt="Logo" className="w-6 h-6 object-contain" />
                 ) : (
                   <span className="text-white font-bold text-sm">
                     {appearance.brandName?.charAt(0) || "S"}

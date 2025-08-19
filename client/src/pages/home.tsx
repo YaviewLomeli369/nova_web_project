@@ -84,29 +84,26 @@ function Home() {
 
       {/* Hero Section */}
       <AnimatedSection>
-        <section
-          className="py-20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
-          style={{
-            backgroundColor: appearance.primaryColor || '#1d4ed8',
-            color: 'white'
-          }}
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h1 
-              className="text-4xl md:text-6xl font-bold mb-6"
-              style={{ 
-                fontFamily: appearance.fontFamily || 'inherit' 
-              }}
-            >
+          <section
+            className="relative py-20 text-white"
+            style={{
+              backgroundImage: `url("https://plus.unsplash.com/premium_vector-1697729495822-c971c4a69f03?q=80&w=881&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D")`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              fontFamily: appearance.fontFamily || "inherit",
+            }}
+          >
+          {/* Overlay elegante */}
+             {/* backdrop-blur-sm */}
+          <div className="absolute inset-0 bg-black/50 "></div>
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 drop-shadow-lg">
               {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema"}
             </h1>
-            
-            <p 
-              className="text-xl mb-8 text-primary-foreground/80"
-              style={{ 
-                fontFamily: appearance.fontFamily || 'inherit' 
-              }}
-            >
+
+            <p className="text-xl mb-8 text-gray-200">
               {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
             </p>
 
@@ -114,15 +111,22 @@ function Home() {
               <Button size="lg" variant="secondary" asChild>
                 <Link href="/contact">Contáctanos</Link>
               </Button>
-              {/* Only show store button if store module is active */}
+
               {modules.tienda?.activo && (
-                <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  className="text-white border-white hover:bg-white hover:text-primary transition-all duration-300 shadow-md"
+                  asChild
+                >
                   <Link href="/store">Ver Tienda</Link>
                 </Button>
               )}
             </div>
           </div>
         </section>
+        
+        
       </AnimatedSection>
 
       {/* Demo AlternatingSection - Características clave */}
@@ -326,3 +330,44 @@ function Home() {
 
 // Memoize the entire component to prevent unnecessary re-renders
 export default React.memo(Home);
+
+
+{/* <section
+  className="py-20 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
+  style={{
+    backgroundColor: appearance.primaryColor || '#1d4ed8',
+    color: 'white'
+  }}
+>
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <h1 
+      className="text-4xl md:text-6xl font-bold mb-6"
+      style={{ 
+        fontFamily: appearance.fontFamily || 'inherit' 
+      }}
+    >
+      {frontpage?.contenidos?.titulo || appearance.brandName || "Bienvenido a Nuestro Sistema"}
+    </h1>
+
+    <p 
+      className="text-xl mb-8 text-primary-foreground/80"
+      style={{ 
+        fontFamily: appearance.fontFamily || 'inherit' 
+      }}
+    >
+      {frontpage?.contenidos?.subtitulo || appearance.tagline || "Calidad y Servicio a tu Alcance"}
+    </p>
+
+    <div className="space-x-4">
+      <Button size="lg" variant="secondary" asChild>
+        <Link href="/contact">Contáctanos</Link>
+      </Button>
+
+      {modules.tienda?.activo && (
+        <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
+          <Link href="/store">Ver Tienda</Link>
+        </Button>
+      )}
+    </div>
+  </div>
+</section> */}
