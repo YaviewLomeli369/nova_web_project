@@ -61,7 +61,7 @@ export function Navbar() {
               </div> */}
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 {appearance.logoUrl ? (
-                  <img src="../../../../public/imgs/nova_logos_v_1.svg" alt="Logo" className="w-6 h-6 object-contain" />
+                  <img src="/imgs/nova_logos_v_1.svg" alt="Logo" className="w-6 h-6 object-contain" />
                 ) : (
                   <span className="text-white font-bold text-sm">
                     {appearance.brandName?.charAt(0) || "S"}
