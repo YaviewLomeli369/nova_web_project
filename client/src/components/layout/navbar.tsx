@@ -3,7 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import type { SiteConfig } from "@shared/schema";
+
+// Logo en imgs
 import logoSvg from "/imgs/nova_logos_v_1.svg";
+import logoSvg2 from "/imgs/nova_logos_v_2.svg";
+
+
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,12 +52,17 @@ export function Navbar() {
   ].filter(item => item.always || (item.moduleKey && modules[item.moduleKey]?.activo));
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50" 
+      //{/* style={{
+        //backgroundColor: '#9bfcff',
+      //}} */}
+        
+      >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center space-x-8">
             <Link href="/" className="flex items-center space-x-2">
-              {/* <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              {/* <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">Fssitle
                 {appearance.logoUrl ? (
                   <img src={appearance.logoUrl} alt="Logo" className="w-6 h-6 object-contain" />
                 ) : (
@@ -60,7 +71,7 @@ export function Navbar() {
                   </span>
                 )}
               </div> */}
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center">
                 {appearance.logoUrl ? (
                   <img src={logoSvg} alt="Logo" className="w-6 h-6 object-contain" />
                 ) : (

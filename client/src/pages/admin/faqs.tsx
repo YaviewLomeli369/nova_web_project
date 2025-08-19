@@ -528,10 +528,10 @@ export default function AdminFaqs() {
                               <MoreVertical className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="bg-white dark:bg-gray-800 border shadow-lg">
                             <DropdownMenuItem 
                               onClick={() => deleteCategoryMutation.mutate(category.id)}
-                              className="text-red-600"
+                              className="text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
                               Eliminar
