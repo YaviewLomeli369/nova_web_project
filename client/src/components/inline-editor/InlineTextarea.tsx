@@ -19,7 +19,7 @@ export function InlineTextarea({
   value,
   onSave,
   placeholder = "Click to edit...",
-  className = "",
+  className = "hidden",
   disabled = false,
   maxLength,
   rows = 3

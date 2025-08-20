@@ -22,7 +22,7 @@ export function InlineEditor({
   onSave,
   placeholder = "Click to edit...",
   multiline = false,
-  className = "",
+  className = "hidden",
   disabled = false,
   tag = "div",
   maxLength
