@@ -23,7 +23,7 @@ import {
   insertReservationSchema,
   insertReservationSettingsSchema,
   insertSectionSchema
-} from "@shared/schema";
+} from "./shared/schema";
 import Stripe from "stripe";
 import {
   ObjectStorageService,

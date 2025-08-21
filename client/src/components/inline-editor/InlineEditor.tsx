@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import ContentEditable from "react-contenteditable";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Check, X, Edit3, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,7 @@ export function InlineEditor({
   className = "hidden",
   disabled = false,
   tag = "div",
-  maxLength
+  maxLength,
 }: InlineEditorProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(value);
@@ -33,6 +32,7 @@ export function InlineEditor({
   const contentRef = useRef<HTMLElement>(null);
   const { toast } = useToast();
 
+  // Mutación para guardar cambios
   const saveMutation = useMutation({
     mutationFn: () => onSave(editValue.trim()),
     onSuccess: () => {
@@ -49,20 +49,21 @@ export function InlineEditor({
         variant: "destructive",
       });
       console.error("Save error:", error);
-    }
+    },
   });
 
+  // Sincronizar valor externo con estado interno
   useEffect(() => {
     setEditValue(value);
   }, [value]);
 
+  // Inicio de edición
   const handleClick = () => {
     if (disabled) return;
     setIsEditing(true);
     setTimeout(() => {
       if (contentRef.current) {
         contentRef.current.focus();
-        // Select all text when starting to edit
         const selection = window.getSelection();
         const range = document.createRange();
         range.selectNodeContents(contentRef.current);
@@ -72,6 +73,7 @@ export function InlineEditor({
     }, 0);
   };
 
+  // Guardar cambios
   const handleSave = () => {
     if (editValue.trim() !== value.trim()) {
       saveMutation.mutate();
@@ -80,11 +82,13 @@ export function InlineEditor({
     }
   };
 
+  // Cancelar edición
   const handleCancel = () => {
     setEditValue(value);
     setIsEditing(false);
   };
 
+  // Manejo de teclas
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !multiline && !e.shiftKey) {
       e.preventDefault();
@@ -95,15 +99,16 @@ export function InlineEditor({
     }
   };
 
-  const handleChange = (e: any) => {
-    const newValue = e.target.value;
+  // Manejo de cambios en ContentEditable
+  const handleChange = (e: React.FormEvent<HTMLElement>) => {
+    const newValue = e.currentTarget.innerText;
     if (!maxLength || newValue.length <= maxLength) {
       setEditValue(newValue);
     }
   };
 
   const displayValue = value || placeholder;
-  const isEmpty = !value || (typeof value === 'string' && value.trim() === "");
+  const isEmpty = !value || value.trim() === "";
 
   if (!isEditing) {
     return (
@@ -113,7 +118,7 @@ export function InlineEditor({
         onMouseLeave={() => setIsHovered(false)}
         onClick={handleClick}
       >
-        <div 
+        <div
           className={`
             ${isEmpty ? "text-muted-foreground italic" : ""}
             ${isHovered && !disabled ? "bg-muted/50 rounded px-1 -mx-1" : ""}
@@ -135,7 +140,7 @@ export function InlineEditor({
       <ContentEditable
         innerRef={contentRef}
         html={editValue}
-        disabled={saveMutation.isPending}
+        disabled={saveMutation.isPending || disabled}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         tagName={tag}
@@ -150,7 +155,7 @@ export function InlineEditor({
           overflow: multiline ? "auto" : "hidden",
         }}
       />
-      
+
       {maxLength && (
         <div className="text-xs text-muted-foreground mt-1">
           {editValue.length} / {maxLength}
@@ -161,7 +166,11 @@ export function InlineEditor({
         <Button
           size="sm"
           onClick={handleSave}
-          disabled={saveMutation.isPending || editValue.trim() === ""}
+          disabled={
+            saveMutation.isPending ||
+            editValue.trim() === "" ||
+            editValue === value
+          }
         >
           {saveMutation.isPending ? (
             <Loader2 className="w-3 h-3 animate-spin" />

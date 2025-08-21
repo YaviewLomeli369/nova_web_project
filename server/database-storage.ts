@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { db } from "./db";
 import { eq, desc, asc, and, or, like, count, sum, sql } from "drizzle-orm";
-import * as schema from "@shared/schema";
+import * as schema from "./shared/schema";
 import type { 
   User, InsertUser, 
   SiteConfig, InsertSiteConfig,
